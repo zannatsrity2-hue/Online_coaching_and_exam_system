@@ -255,6 +255,94 @@
   }
 }
 
+/* Liquid nav pill (IMPROVEMENTS E3, components/layout/liquid-nav.tsx). Position springs with a slight
+   overshoot, width settles faster, and a brief vertical squash (--sy) while moving. Unlayered on purpose. */
+.liquid-pill {
+  --x: 0px;
+  --w: 0px;
+  --sy: 1;
+  width: var(--w);
+  translate: var(--x) 0;
+  scale: 1 var(--sy);
+  transition:
+    translate 450ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    width 300ms ease-out,
+    scale 200ms ease,
+    opacity 200ms ease;
+}
+
+/*
+ * Liquid fill for buttons: add `liquid` to a <Button> (uses its data-variant).
+ *   orange → fills with ink; dark → fills with ink-hover plus a faint white crest.
+ * A large rounded square (::before) rises from the bottom on hover / keyboard focus and drains on
+ * leave; it turns slowly while up, so its top edge sloshes like liquid. ::after is the same shape
+ * 2px higher, drawn behind it, so only its thin crest shows. Only `translate` and `transform`
+ * animate. Touch screens and reduced motion get a plain colour change instead.
+ * Unlayered on purpose, so it wins over the button's hover utilities.
+ */
+.liquid {
+  --liquid-fill: var(--color-ink);
+  --liquid-edge: transparent;
+  --liquid-size: max(260%, 240px);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.liquid[data-variant="dark"],
+.liquid[data-variant="default"] {
+  --liquid-fill: var(--color-ink-hover);
+  --liquid-edge: rgb(255 255 255 / 0.1);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .liquid::before,
+  .liquid::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    width: var(--liquid-size);
+    aspect-ratio: 1;
+    margin-left: calc(var(--liquid-size) / -2);
+    border-radius: 42%;
+    pointer-events: none;
+    /* Hidden: pushed down by a third of its own size, which clears buttons up to 52px tall. */
+    translate: 0 32%;
+    transition: translate 420ms cubic-bezier(0.4, 0, 0.2, 1);
+    animation: liquid-turn 5s linear infinite paused;
+  }
+  .liquid::before {
+    top: -10px;
+    z-index: -1;
+    background-color: var(--liquid-fill);
+  }
+  .liquid::after {
+    top: -12px;
+    z-index: -2;
+    background-color: var(--liquid-edge);
+  }
+  .liquid:is(:hover, :focus-visible)::before,
+  .liquid:is(:hover, :focus-visible)::after {
+    translate: 0 0;
+    animation-play-state: running;
+  }
+  /* Keep the base colour under the fill (the fill itself is the hover state). */
+  .liquid[data-variant="orange"]:hover {
+    background-color: var(--color-orange);
+  }
+  .liquid:is([data-variant="dark"], [data-variant="default"]):hover {
+    background-color: var(--color-ink);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .liquid:hover {
+    background-color: var(--liquid-fill);
+  }
+}
+@keyframes liquid-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

@@ -7,26 +7,26 @@ import { Logo } from "@/components/brand"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from "@/components/ui/sheet"
 import { useAuth } from "@/components/providers"
+import { LiquidNavLinks } from "@/components/layout/liquid-nav"
 import { publicNav } from "@/config/site"
 import { roleHome } from "@/lib/routes"
-import { cn } from "@/lib/utils"
 
-/** Hero-style top nav: Logo, links, dark "লগইন", orange "ফ্রি রেজিস্টার". */
+/** Hero-style top nav: Logo, links (liquid hover pill), dark "লগইন", orange "ফ্রি রেজিস্টার" (liquid fill). */
 export function PublicHeader() {
   const { status, user } = useAuth()
   const pathname = usePathname()
   const signedIn = status === "authenticated" && user
 
   const actions = signedIn ? (
-    <Button asChild variant="dark">
+    <Button asChild variant="dark" className="liquid">
       <Link href={roleHome[user.role]}>ড্যাশবোর্ড</Link>
     </Button>
   ) : (
     <>
-      <Button asChild variant="dark">
+      <Button asChild variant="dark" className="liquid">
         <Link href="/login">লগইন</Link>
       </Button>
-      <Button asChild variant="orange">
+      <Button asChild variant="orange" className="liquid">
         <Link href="/register">ফ্রি রেজিস্টার</Link>
       </Button>
     </>
@@ -36,19 +36,7 @@ export function PublicHeader() {
     <header className="relative z-20 bg-al-0">
       <nav aria-label="প্রধান" className="container-site flex items-center gap-6 py-5">
         <Logo size="md-lg" />
-        <ul className="ml-auto hidden items-center gap-6 font-heading text-[16px] text-ink-2 lg:flex">
-          {publicNav.map((l) => (
-            <li key={l.href}>
-              <Link
-                href={l.href}
-                aria-current={pathname === l.href ? "page" : undefined}
-                className={cn("rounded-sm transition-colors hover:text-ink", pathname === l.href && "text-ink")}
-              >
-                {l.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <LiquidNavLinks links={publicNav} pathname={pathname} className="ml-auto hidden lg:block" />
         <div className="ml-auto hidden items-center gap-3 sm:flex lg:ml-0">{actions}</div>
 
         <Sheet>
