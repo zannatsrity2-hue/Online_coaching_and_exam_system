@@ -1,0 +1,51 @@
+import type { Exam } from "@/types/exam"
+import type { LeaderboardPeriod } from "@/types/leaderboard"
+import type { Level } from "@/types/syllabus"
+
+/**
+ * React Query keys in one place, so invalidation stays consistent.
+ * Usage: useQuery({ queryKey: qk.syllabus.subjects("ssc"), queryFn: () => api.syllabus.subjects("ssc") })
+ */
+export const qk = {
+  me: ["me"] as const,
+  publicContent: ["site", "public"] as const,
+  syllabus: {
+    subjects: (level: Level) => ["syllabus", "subjects", level] as const,
+    subject: (id: string) => ["syllabus", "subject", id] as const,
+    chapters: (subjectId: string) => ["syllabus", "chapters", subjectId] as const,
+    chapter: (id: string) => ["syllabus", "chapter", id] as const,
+    topics: (chapterId: string) => ["syllabus", "topics", chapterId] as const,
+  },
+  exams: {
+    all: ["exams"] as const,
+    list: (params: { type?: Exam["type"]; level?: Level; subjectId?: string; chapterId?: string } = {}) =>
+      ["exams", "list", params] as const,
+    detail: (id: string) => ["exams", "detail", id] as const,
+    questions: (id: string) => ["exams", "questions", id] as const,
+  },
+  attempts: {
+    all: ["attempts"] as const,
+    list: ["attempts", "list"] as const,
+    result: (id: string) => ["attempts", "result", id] as const,
+  },
+  progress: {
+    overview: ["progress", "overview"] as const,
+    chapters: (subjectId?: string) => ["progress", "chapters", subjectId ?? "all"] as const,
+    topics: (chapterId: string) => ["progress", "topics", chapterId] as const,
+  },
+  leaderboard: (period: LeaderboardPeriod, filters: { batchId?: string; subjectId?: string } = {}) =>
+    ["leaderboard", period, filters] as const,
+  notifications: ["notifications"] as const,
+  chat: {
+    rooms: ["chat", "rooms"] as const,
+    messages: (roomId: string) => ["chat", "messages", roomId] as const,
+  },
+  doubts: {
+    all: ["doubts"] as const,
+    detail: (id: string) => ["doubts", id] as const,
+  },
+  videos: {
+    list: (filters: { subjectId?: string; chapterId?: string } = {}) => ["videos", "list", filters] as const,
+    detail: (id: string) => ["videos", id] as const,
+  },
+}

@@ -1,26 +1,258 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* Dark mode is not part of the design. Keep the class-based variant so the
+   `dark:` utilities inside shadcn components never react to the OS setting. */
+@custom-variant dark (&:is(.dark *));
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+/* ------------------------------------------------------------------ */
+/* Design tokens (CLAUDE.md §3). The only place hex values may live.   */
+/* ------------------------------------------------------------------ */
+@theme {
+  /* Drop Tailwind's default palette so only brand colours exist. */
+  --color-*: initial;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  --color-al-0: #f3f4f5;
+  --color-al: #e9eaec;
+  --color-al-2: #d9dbdf;
+  --color-surface: #ffffff;
+  --color-steel: #c9ccd2;
+  --color-ink: #111214;
+  --color-ink-hover: #2a2c30;
+  --color-ink-2: #55585f;
+  --color-orange: #ff4f00;
+  --color-orange-hover: #e64600;
+  --color-orange-text: #b33800;
+  --color-orange-tint: #fff1ea;
+  --color-peach: #ffd2bf;
+  --color-success: #15803d;
+  --color-success-tint: #dcfce7;
+  --color-danger: #be123c;
+  --color-danger-tint: #ffe4e6;
+  --color-warn: #b45309;
+  --color-warn-tint: #fef3c7;
+
+  /* Radii (§3.4) */
+  --radius-btn: 8px;
+  --radius-input: 8px;
+  --radius-seg: 10px;
+  --radius-seg-inner: 7px;
+  --radius-card: 12px;
+
+  /* Depth */
+  --shadow-card: 0 1px 0 rgb(0 0 0 / 0.06), inset 0 0 0 1px rgb(0 0 0 / 0.08);
+  --shadow-card-hover: 0 6px 16px rgb(17 18 20 / 0.08), inset 0 0 0 1px var(--color-peach);
+
+  /* Layout */
+  --container-site: 1240px;
+
+  /* Motion (§3.6) */
+  /* FlipDigits: the old top half folds down, then the new bottom half lands. */
+  --animate-flip-top: flip-top 220ms ease-in forwards;
+  --animate-flip-bottom: flip-bottom 220ms ease-out 220ms both;
+
+  @keyframes flip-top {
+    from { transform: rotateX(0deg); }
+    to { transform: rotateX(-90deg); }
+  }
+  @keyframes flip-bottom {
+    from { transform: rotateX(90deg); }
+    to { transform: rotateX(0deg); }
+  }
+
+  --animate-gear-spin: gear-spin 24s linear infinite;
+  @keyframes gear-spin {
+    to { transform: rotate(360deg); }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Fonts come from next/font (app/layout.tsx) as CSS variables. */
+@theme inline {
+  /* Poppins first: it has no Bengali glyphs, so Latin + digits render in
+     Poppins and Bangla falls through to the Bengali face. */
+  --font-sans: var(--font-poppins), var(--font-noto-bengali), sans-serif;
+  --font-heading: var(--font-poppins), var(--font-anek-bangla), sans-serif;
+  --font-num: var(--font-poppins), var(--font-anek-bangla), sans-serif;
+  --font-mono: ui-monospace, monospace;
+
+  /* shadcn semantic colours, mapped onto the brand tokens */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.5);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  --radius: 8px;
+
+  --background: var(--color-al);
+  --foreground: var(--color-ink);
+  --card: var(--color-surface);
+  --card-foreground: var(--color-ink);
+  --popover: var(--color-surface);
+  --popover-foreground: var(--color-ink);
+  --primary: var(--color-ink);
+  --primary-foreground: var(--color-white);
+  --secondary: var(--color-al-0);
+  --secondary-foreground: var(--color-ink);
+  --muted: var(--color-al-0);
+  --muted-foreground: var(--color-ink-2);
+  --accent: var(--color-orange-tint);
+  --accent-foreground: var(--color-ink);
+  --destructive: var(--color-danger);
+  --border: var(--color-al-2);
+  --input: var(--color-steel);
+  --ring: var(--color-orange);
+
+  --chart-1: var(--color-orange);
+  --chart-2: var(--color-ink);
+  --chart-3: var(--color-steel);
+  --chart-4: var(--color-ink-2);
+  --chart-5: var(--color-peach);
+
+  --sidebar: var(--color-ink);
+  --sidebar-foreground: var(--color-white);
+  --sidebar-primary: var(--color-orange);
+  --sidebar-primary-foreground: var(--color-white);
+  --sidebar-accent: var(--color-ink-hover);
+  --sidebar-accent-foreground: var(--color-white);
+  --sidebar-border: var(--color-ink-hover);
+  --sidebar-ring: var(--color-orange);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-heading);
+    font-weight: 700;
+  }
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* Focus ring (§3.4): 2px orange, 2px offset, on every interactive element.
+   Unlayered on purpose so it wins over component `outline-none` utilities. */
+:where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"]), [role="button"], [role="tab"], [role="checkbox"], [role="radio"], [role="switch"], [role="menuitem"], [role="option"]):focus-visible {
+  outline: 2px solid var(--color-orange);
+  outline-offset: 2px;
+}
+
+/* Type scale (§3.3) */
+@utility text-h1 {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: clamp(38px, 5vw, 64px);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+@utility text-h2 {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: clamp(28px, 3.4vw, 40px);
+  line-height: 1.15;
+}
+@utility text-h3 {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1.3;
+}
+
+/* Numbers: Poppins with tabular figures (timers, scores, ranks, stats). */
+@utility num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Page container: 1240px, 24px side padding (16px on mobile). */
+@utility container-site {
+  width: 100%;
+  max-width: var(--container-site);
+  margin-inline: auto;
+  padding-inline: 16px;
+  @media (width >= 40rem) {
+    padding-inline: 24px;
+  }
+}
+
+/* Section spacing: 80px desktop, 56px mobile. */
+@utility section-y {
+  padding-block: 56px;
+  @media (width >= 48rem) {
+    padding-block: 80px;
+  }
+}
+
+/* Card (§3.4) */
+@utility card-brand {
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+@utility card-hover {
+  transition: transform 200ms ease, box-shadow 200ms ease;
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card-hover);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

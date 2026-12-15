@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exam countdown hero</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Anek+Bangla:wght@500;600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
+<style>
+  :root{--al:#e9eaec;--al2:#d9dbdf;--ink:#111214;--ink2:#55585f;--or:#ff4f00}
+  *{box-sizing:border-box;margin:0;padding:0;min-width:0}
+  body{background:var(--al);color:var(--ink);font:16px/1.6 'Poppins','Anek Bangla',sans-serif;overflow-x:clip}
+  a{color:inherit;text-decoration:none}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+  .hero{min-height:100vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#f3f4f5,var(--al) 40%,var(--al2))}
+  nav{display:flex;align-items:center;gap:24px;max-width:1240px;width:100%;margin:0 auto;padding:20px 24px}
+  .logo{font-weight:800;font-size:22px;display:flex;align-items:center;gap:8px}
+  .logo i{width:22px;height:22px;border-radius:50%;border:4px solid var(--ink);position:relative}
+  .logo i::after{content:"";position:absolute;left:50%;top:50%;width:2px;height:8px;background:var(--or);transform:translate(-50%,-100%)}
+  .links{display:flex;gap:20px;margin-left:auto;color:var(--ink2);font-family:'Anek Bangla','Poppins',sans-serif}
+  .links a:hover{color:var(--ink)}
+  .btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:10px 22px;border-radius:8px;font-weight:600;font-family:'Anek Bangla','Poppins',sans-serif;transition:background .2s}
+  .dark{background:var(--ink);color:#fff}.dark:hover{background:#2a2c30}
+  .orange{background:var(--or);color:#fff}.orange:hover{background:#e64600}
+  .head{max-width:1240px;width:100%;margin:0 auto;padding:24px 24px 0;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px}
+  h1{font-family:'Anek Bangla','Poppins',sans-serif;font-weight:800;font-size:clamp(38px,5vw,64px);line-height:1.05;letter-spacing:-.01em;max-width:760px}
+  h1 b{color:var(--or)}
+  .head p{max-width:380px;color:var(--ink2);font-family:'Anek Bangla',sans-serif;font-size:17px}
+  .stage{position:relative;height:min(440px,50vh);min-height:300px;width:100%}
+  canvas{width:100%;height:100%;display:block;cursor:grab}
+  .scale{max-width:1240px;width:100%;margin:0 auto;padding:0 24px}
+  .ruler{position:relative;height:64px;border-top:2px solid var(--ink)}
+  .ticks{position:absolute;inset:0;display:flex;justify-content:space-between}
+  .ticks span{position:relative;width:1px;height:14px;background:var(--ink)}
+  .ticks span.m{height:26px}
+  .ticks span em{position:absolute;top:30px;left:50%;transform:translateX(-50%);font-style:normal;font-size:12.5px;color:var(--ink2);white-space:nowrap;font-family:'Anek Bangla',sans-serif}
+  .needle{position:absolute;top:-12px;width:2px;height:48px;background:var(--or);transition:left .8s ease}
+  .needle::before{content:"";position:absolute;top:-8px;left:50%;transform:translateX(-50%);border:7px solid transparent;border-top-color:var(--or)}
+  .needle b{position:absolute;top:50px;left:50%;transform:translateX(-50%);background:var(--or);color:#fff;font-size:13px;padding:2px 8px;border-radius:4px;white-space:nowrap;font-family:'Anek Bangla',sans-serif}
+  .controls{max-width:1240px;width:100%;margin:0 auto;padding:44px 24px 40px;display:flex;flex-wrap:wrap;align-items:center;gap:16px}
+  .seg{display:flex;background:#fff;border-radius:10px;padding:4px;box-shadow:0 1px 0 rgba(0,0,0,.06),inset 0 0 0 1px rgba(0,0,0,.08)}
+  .seg button{min-height:42px;padding:8px 18px;border-radius:7px;font-weight:600;font-family:'Anek Bangla','Poppins',sans-serif;color:var(--ink2)}
+  .seg button.on{background:var(--ink);color:#fff}
+  .small{font-size:13px;color:var(--ink2);margin-left:auto;font-family:'Anek Bangla',sans-serif}
+  @media (max-width:800px){.links{display:none}.ticks span em{display:none}.ticks span.m em{display:block;font-size:11px}.small{margin-left:0}}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<section class="hero">
+  <nav>
+    <a class="logo" href="#"><i></i>Countdown</a>
+    <div class="links"><a href="#">ক্র্যাশ কোর্স</a><a href="#">মডেল টেস্ট</a><a href="#">রুটিন</a></div>
+    <a class="btn dark" href="#">শুরু করো</a>
+  </nav>
+  <div class="head">
+    <h1 id="h1"><b>HSC ২০২৭</b> পরীক্ষা শুরু হতে বাকি</h1>
+    <p>প্রতিদিন কত সময় হাতে আছে সেটা চোখের সামনে থাকলে পড়ার রুটিন ঠিক রাখা সহজ হয়। বাকি দিনগুলো ভাগ করে দিচ্ছে আমাদের রিভিশন প্ল্যান।</p>
+  </div>
+  <div class="stage" id="stage"><canvas id="c" aria-label="3D flip counter showing days, hours, minutes and seconds"></canvas></div>
+  <div class="scale">
+    <div class="ruler"><div class="ticks" id="ticks"></div><div class="needle" id="needle"><b id="pct"></b></div></div>
+  </div>
+  <div class="controls">
+    <div class="seg" id="seg" role="tablist"></div>
+    <a class="btn orange" href="#">রিভিশন প্ল্যান নাও →</a>
+    <span class="small">তারিখগুলো নমুনা; বোর্ডের রুটিন প্রকাশের পর বদলাবে</span>
+  </div>
+</section>
+
+<script type="module">
+// Shared Three.js helpers for every hero design in this gallery.
+import * as THREE from 'three';
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SPEED = reduce ? 0.25 : 1;
+
+/* Creates renderer, scene, camera, pointer tracking, drag-to-rotate, resize and a paused-when-hidden loop. */
+function createStage({ canvas, stage = canvas.parentElement, fov = 40, cam = [0, 0, 12], look = [0, 0, 0],
+  exposure = 1.1, toneMapping = true, viewOffset = null }) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  if (toneMapping) { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = exposure; }
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(fov, 1, 0.1, 300);
+  camera.position.set(...cam);
+  const target = new THREE.Vector3(...look);
+  camera.lookAt(target);
+
+  const p = { x: 0, y: 0, sx: 0, sy: 0, ndc: new THREE.Vector2(9, 9), dragging: false, rot: 0, vel: 0, lastX: 0, downX: 0, downY: 0, moved: 0 };
+  addEventListener('pointermove', e => {
+    p.x = e.clientX / innerWidth * 2 - 1; p.y = e.clientY / innerHeight * 2 - 1;
+    const r = canvas.getBoundingClientRect();
+    p.ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+    if (p.dragging) { p.vel = (e.clientX - p.lastX) * 0.006; p.rot += p.vel; p.lastX = e.clientX; p.moved = Math.hypot(e.clientX - p.downX, e.clientY - p.downY); }
+  }, { passive: true });
+  canvas.addEventListener('pointerdown', e => { p.dragging = true; p.lastX = p.downX = e.clientX; p.downY = e.clientY; p.moved = 0; canvas.style.cursor = 'grabbing'; });
+  addEventListener('pointerup', () => { p.dragging = false; canvas.style.cursor = ''; });
+  canvas.addEventListener('pointerleave', () => p.ndc.set(9, 9));
+  canvas.style.touchAction = 'pan-y';
+
+  const api = { THREE, renderer, scene, camera, target, pointer: p, w: 1, h: 1, t: 0, ticks: [], resizes: [], wide: true };
+  const raycaster = new THREE.Raycaster();
+  api.hit = (objs, recursive = true) => { raycaster.setFromCamera(p.ndc, camera); return raycaster.intersectObjects(objs, recursive)[0] || null; };
+  api.onClick = fn => canvas.addEventListener('pointerup', e => { if (p.moved < 6) fn(e); });
+  api.toScreen = (v3, el) => {
+    const v = v3.clone().project(camera), r = canvas.getBoundingClientRect(), s = el.getBoundingClientRect();
+    return { x: (v.x + 1) / 2 * r.width + r.left - s.left, y: (1 - v.y) / 2 * r.height + r.top - s.top };
+  };
+
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
+    api.w = w; api.h = h; api.wide = w > 900;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    if (viewOffset) { const o = viewOffset(w, h); o ? camera.setViewOffset(w, h, o[0], o[1], w, h) : camera.clearViewOffset(); }
+    camera.updateProjectionMatrix();
+    api.resizes.forEach(f => f(w, h));
+  }
+  new ResizeObserver(resize).observe(stage);
+
+  const clock = new THREE.Clock();
+  function loop() {
+    const dt = Math.min(clock.getDelta(), 0.05) * SPEED; api.t += dt;
+    p.sx += (p.x - p.sx) * 0.05; p.sy += (p.y - p.sy) * 0.05;
+    if (!p.dragging) { p.vel *= 0.94; p.rot += p.vel; }
+    api.ticks.forEach(f => f(dt, api.t));
+    renderer.render(scene, camera);
+  }
+  new IntersectionObserver(([en]) => {
+    if (en.isIntersecting) { clock.getDelta(); renderer.setAnimationLoop(loop); } else renderer.setAnimationLoop(null);
+  }).observe(stage);
+  api.start = () => resize();
+  return api;
+}
+
+/* Canvas texture with text (optionally on a rounded pill). Returns { tex, aspect }. */
+function textTexture(text, { font = '700 64px sans-serif', color = '#fff', bg = null, border = null, pad = 0.35, radius = null, glow = 0, w = null, h = null, lineWidth = 4 } = {}) {
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  x.font = font;
+  const size = parseInt(font.match(/(\d+)px/)[1], 10);
+  const cw = w || Math.ceil(x.measureText(text).width + size * pad * 2);
+  const ch = h || Math.ceil(size * 1.5);
+  c.width = cw; c.height = ch;
+  x.font = font; x.textAlign = 'center'; x.textBaseline = 'middle';
+  if (bg) {
+    x.beginPath(); x.roundRect(lineWidth, lineWidth, cw - lineWidth * 2, ch - lineWidth * 2, radius ?? ch / 2);
+    x.fillStyle = bg; x.fill();
+    if (border) { x.lineWidth = lineWidth; x.strokeStyle = border; x.stroke(); }
+  }
+  if (glow) { x.shadowColor = color; x.shadowBlur = glow; }
+  x.fillStyle = color; x.fillText(text, cw / 2, ch / 2 + size * 0.05);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  return { tex, aspect: cw / ch, canvas: c };
+}
+
+function textSprite(text, opts = {}) {
+  const { tex, aspect } = textTexture(text, opts);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
+  const hgt = opts.height || 0.5; s.scale.set(hgt * aspect, hgt, 1);
+  return s;
+}
+
+function glowTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.3, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .55, metalness: .05, ...o });
+
+/* Wait for the page's web fonts so canvas text uses them. */
+async function fontsReady(list) {
+  try { await Promise.all(list.map(f => document.fonts.load(f, 'Aa1 অআ১'))); } catch (e) { /* fall back silently */ }
+}
+
+/* Safe boot: run the builder, hide the canvas if WebGL is missing. */
+async function boot(canvas, fonts, build) {
+  await fontsReady(fonts);
+  try { return build(); } catch (err) { console.warn('3D disabled:', err); canvas.style.display = 'none'; return null; }
+}
+{
+const EXAMS = [
+  { key:'SSC ২০২৭', date:'2027-02-15T10:00:00+06:00', start:'2026-03-01T00:00:00+06:00' },
+  { key:'HSC ২০২৭', date:'2027-04-27T10:00:00+06:00', start:'2026-05-01T00:00:00+06:00' },
+  { key:'ভর্তি ২০২৭', date:'2027-08-28T10:00:00+06:00', start:'2026-10-01T00:00:00+06:00' }
+];
+const BN = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+let ex = 1;
+const seg = document.getElementById('seg');
+seg.innerHTML = EXAMS.map((e,i) => `<button role="tab" data-i="${i}">${e.key}</button>`).join('');
+const segBtns = [...seg.children];
+
+function remaining(){
+  const ms = Math.max(0, new Date(EXAMS[ex].date) - Date.now());
+  const s = Math.floor(ms/1000);
+  return [Math.floor(s/86400), Math.floor(s%86400/3600), Math.floor(s%3600/60), s%60];
+}
+function drawScale(){
+  const e = EXAMS[ex], a = new Date(e.start), b = new Date(e.date);
+  const months = []; const d = new Date(a);
+  while (d <= b){ months.push(new Date(d)); d.setMonth(d.getMonth()+1); }
+  document.getElementById('ticks').innerHTML = months.map((m,i) => {
+    const lab = m.toLocaleDateString('bn-BD', { month:'short' });
+    return `<span class="m"><em>${lab}</em></span>` + (i < months.length-1 ? '<span></span><span></span><span></span>' : '');
+  }).join('');
+  const pct = Math.min(1, Math.max(0, (Date.now() - a) / (b - a)));
+  document.getElementById('needle').style.left = (pct*100) + '%';
+  document.getElementById('pct').textContent = `আজ · প্রস্তুতির ${BN(Math.round(pct*100))}% সময় শেষ`;
+}
+
+const canvas = document.getElementById('c');
+const S = await boot(canvas, ['700 120px "Poppins"', '600 40px "Anek Bangla"'], () => {
+  const s = createStage({ canvas, stage: document.getElementById('stage'), fov: 30, cam: [0, 0.3, 17], exposure: 1.0 });
+  const { scene } = s;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xb9bcc4, 1.6));
+  const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(-4, 6, 8); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xffd2bf, 1.2); rim.position.set(6, -2, -4); scene.add(rim);
+
+  const root = new THREE.Group(); scene.add(root);
+  const body = new THREE.MeshStandardMaterial({ color:0x17181b, roughness:.45, metalness:.3 });
+  const steel = new THREE.MeshStandardMaterial({ color:0xc9ccd2, roughness:.3, metalness:.85 });
+  const orange = new THREE.MeshStandardMaterial({ color:0xff4f00, roughness:.4, metalness:.2 });
+
+  const UNITS = ['দিন','ঘণ্টা','মিনিট','সেকেন্ড'];
+  const blocks = UNITS.map((u,i) => {
+    const w = i === 0 ? 3.4 : 2.5;
+    const faceTex = () => textTexture('00', { font:'700 150px "Poppins", sans-serif', color:'#fff', w:420, h:300 });
+    const first = faceTex();
+    const front = new THREE.MeshStandardMaterial({ map:first.tex, roughness:.5 });
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, 2.4, 1.2), [body, body, body, body, front, body]);
+    const g = new THREE.Group(); g.add(b);
+    // steel axle pins
+    [-1, 1].forEach(sx => { const pin = new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.3,20), steel); pin.rotation.z = Math.PI/2; pin.position.x = sx*(w/2 + .12); g.add(pin); });
+    const lab = textTexture(u, { font:'600 56px "Anek Bangla", sans-serif', color:'#55585f', w:300, h:90 });
+    const lm = new THREE.Mesh(new THREE.PlaneGeometry(1.9, .57), new THREE.MeshBasicMaterial({ map:lab.tex, transparent:true }));
+    lm.position.y = -1.75; g.add(lm);
+    root.add(g);
+    return { g, b, front, w, shown:null, next:null, phase:1 };
+  });
+  // lay out in a row
+  const gap = .45; let total = blocks.reduce((a,b) => a + b.w, 0) + gap*(blocks.length-1); let x = -total/2;
+  blocks.forEach(bl => { bl.g.position.x = x + bl.w/2; x += bl.w + gap; });
+  // colon dots
+  for (let i=1;i<blocks.length;i++){
+    const cx = (blocks[i-1].g.position.x + blocks[i-1].w/2 + blocks[i].g.position.x - blocks[i].w/2)/2;
+    [.4,-.4].forEach(y => { const d = new THREE.Mesh(new THREE.SphereGeometry(.09,16,16), orange); d.position.set(cx, y, .3); root.add(d); });
+  }
+  // gears behind
+  function gear(r, teeth, mat){
+    const sh = new THREE.Shape();
+    for (let i=0;i<teeth*2;i++){
+      const a0 = i/(teeth*2)*Math.PI*2, a1 = (i+1)/(teeth*2)*Math.PI*2, rr = i%2 ? r : r*1.14;
+      if (i===0) sh.moveTo(Math.cos(a0)*rr, Math.sin(a0)*rr);
+      sh.lineTo(Math.cos(a0)*rr, Math.sin(a0)*rr); sh.lineTo(Math.cos(a1)*rr, Math.sin(a1)*rr);
+    }
+    const hole = new THREE.Path(); hole.absarc(0,0,r*.3,0,Math.PI*2,true); sh.holes.push(hole);
+    return new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth:.35, bevelEnabled:true, bevelSize:.03, bevelThickness:.03, bevelSegments:1 }), mat);
+  }
+  const g1 = gear(2.6, 20, steel); g1.position.set(-7.4, 2.4, -5.5); root.add(g1);
+  const g2 = gear(1.5, 12, orange); g2.position.set(-4.0, 3.7, -5.8); root.add(g2);
+  const g3 = gear(2.0, 16, steel); g3.position.set(8.6, -2.2, -5.5); root.add(g3);
+
+  function setValues(vals, instant){
+    vals.forEach((v,i) => {
+      const str = i === 0 ? String(v).padStart(3,'0') : String(v).padStart(2,'0');
+      const bl = blocks[i];
+      if (bl.shown === str) return;
+      if (instant || bl.shown === null){ paint(bl, str); bl.shown = str; return; }
+      bl.next = str; bl.phase = 0;
+    });
+  }
+  function paint(bl, str){
+    const t = textTexture(str, { font:'700 150px "Poppins", sans-serif', color:'#ffffff', w:420, h:300 });
+    bl.front.map.dispose(); bl.front.map = t.tex; bl.front.needsUpdate = true;
+  }
+
+  s.ticks.push((dt, t) => {
+    const p = s.pointer;
+    root.rotation.y = p.rot*.5 + p.sx*.18; root.rotation.x = -.08 + p.sy*.08;
+    blocks.forEach(bl => {
+      if (bl.phase < 1){
+        bl.phase = Math.min(1, bl.phase + dt*3.2);
+        if (bl.phase >= .5 && bl.next){ paint(bl, bl.next); bl.shown = bl.next; bl.next = null; }
+        bl.b.rotation.x = bl.phase < .5 ? bl.phase*Math.PI : -(1-bl.phase)*Math.PI;
+      }
+    });
+    g1.rotation.z += dt*.3; g2.rotation.z -= dt*.3*20/12; g3.rotation.z -= dt*.25;
+  });
+  s.resizes.push((w) => { const k = Math.min(1, w/1100); root.scale.setScalar(.55 + .45*k); });
+  s.start();
+  return { setValues };
+});
+
+function setExam(i){
+  ex = i;
+  segBtns.forEach((b,k) => { b.classList.toggle('on', k===i); b.setAttribute('aria-selected', k===i); });
+  document.getElementById('h1').innerHTML = `<b>${EXAMS[i].key}</b> পরীক্ষা শুরু হতে বাকি`;
+  drawScale();
+  S?.setValues(remaining(), false);
+}
+segBtns.forEach((b,i) => b.addEventListener('click', () => setExam(i)));
+setExam(1);
+S?.setValues(remaining(), true);
+setInterval(() => S?.setValues(remaining(), false), 1000);
+}
+</script>
+</body>
+</html>
