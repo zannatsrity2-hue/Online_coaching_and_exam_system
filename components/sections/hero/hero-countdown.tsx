@@ -8,12 +8,16 @@ import { Countdown, Ruler, SegTabs, useNow } from "@/components/brand"
 import { Button } from "@/components/ui/button"
 import { siteConfig, type HeroExam } from "@/config/site"
 import { bnMonth, splitCountdown, toBnDigits } from "@/lib/bn"
+import { cn } from "@/lib/utils"
 import { hasWebGL } from "./webgl"
 
-/** 2D digits: shown first, while three.js loads, and permanently when WebGL is missing or motion is reduced. */
+/**
+ * 2D digits: shown first, while three.js loads, and permanently on phones (below `sm`, 640px),
+ * when WebGL is missing or when motion is reduced.
+ */
 function Fallback({ target, label }: { target: string; label: string }) {
   return (
-    <div className="absolute inset-0 flex items-center justify-center px-4">
+    <div className="flex items-center justify-center px-4 sm:absolute sm:inset-0">
       <Countdown target={target} size="lg" srPrefix={`${label} শুরু হতে বাকি`} />
     </div>
   )
@@ -43,11 +47,14 @@ export function HeroCountdown() {
   const exam = siteConfig.heroExams.find((e) => e.id === examId) ?? siteConfig.heroExams[0]
   const now = useNow()
 
-  // Upgrade to 3D once the browser is idle, if WebGL exists and the user allows motion.
+  // Upgrade to 3D once the browser is idle, if the screen is at least `sm` (640px) wide, WebGL exists and
+  // the user allows motion. Phones keep the 2D digits, so low-end devices never download three.js.
   React.useEffect(() => {
-    // Dev only: `?hero3d` forces 3D even with reduced motion (for testing on machines that have it on).
+    // Dev only: `?hero3d` forces 3D even on phones or with reduced motion (for testing).
     const force = process.env.NODE_ENV !== "production" && new URLSearchParams(location.search).has("hero3d")
-    if ((!force && matchMedia("(prefers-reduced-motion: reduce)").matches) || !hasWebGL()) return
+    const phone = matchMedia("(max-width: 639.98px)").matches
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches
+    if ((!force && (phone || reduced)) || !hasWebGL()) return
     const upgrade = () => setMode("3d")
     if ("requestIdleCallback" in window) {
       const id = requestIdleCallback(upgrade, { timeout: 2500 })
@@ -65,17 +72,22 @@ export function HeroCountdown() {
 
   return (
     <section aria-labelledby="hero-title" className="flex flex-col bg-linear-to-b from-al-0 via-al via-40% to-al-2">
-      <div className="container-site flex flex-wrap items-end justify-between gap-5 pt-6">
+      <div className="container-site pt-6">
         <h1 id="hero-title" className="text-h1 max-w-[760px]">
           <b className="font-extrabold text-orange">{exam.label}</b> পরীক্ষা শুরু হতে বাকি
         </h1>
-        <p className="max-w-[380px] font-heading text-[17px] text-ink-2">
+        <p className="mt-4 max-w-[560px] font-heading text-[17px] text-ink-2">
           প্রতিদিন কত সময় হাতে আছে সেটা চোখের সামনে থাকলে পড়ার রুটিন ঠিক রাখা সহজ হয়। বাকি দিনগুলো ভাগ করে দিচ্ছে আমাদের
           রিভিশন প্ল্যান।
         </p>
       </div>
 
-      <div className="relative h-[min(440px,50vh)] min-h-[300px] w-full">
+      <div
+        className={cn(
+          "relative order-2 w-full sm:order-none sm:h-[min(440px,50vh)] sm:min-h-[300px]",
+          mode === "3d" ? "h-[min(440px,50vh)] min-h-[300px]" : "py-8"
+        )}
+      >
         {mode === "3d" ? (
           <HeroCanvas target={exam.date} label={exam.label} onFail={() => setMode("2d")} />
         ) : (
@@ -88,7 +100,7 @@ export function HeroCountdown() {
         )}
       </div>
 
-      <div className="container-site">
+      <div className="container-site order-3 pb-10 sm:order-none sm:pb-0">
         <Ruler
           value={pct}
           majors={months}
@@ -98,7 +110,7 @@ export function HeroCountdown() {
         />
       </div>
 
-      <div className="container-site flex flex-wrap items-center gap-4 pt-8 pb-10">
+      <div className="container-site order-1 flex flex-wrap items-center gap-4 pt-6 sm:order-none sm:pt-8 sm:pb-10">
         <SegTabs
           aria-label="কোন পরীক্ষার কাউন্টডাউন দেখবে"
           items={siteConfig.heroExams.map((e) => ({ value: e.id, label: e.label }))}
