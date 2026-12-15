@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 import { Bell, LogOut } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -58,6 +58,7 @@ export function UserMenu({ links }: { links: MenuLink[] }) {
         className="inline-flex size-11 items-center justify-center rounded-full"
       >
         <Avatar className="size-9">
+          {user.avatarUrl && <AvatarImage src={user.avatarUrl} alt="" />}
           <AvatarFallback className="bg-ink font-heading text-sm font-bold text-white">
             {initials(user.name)}
           </AvatarFallback>

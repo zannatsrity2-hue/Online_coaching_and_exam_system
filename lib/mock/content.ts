@@ -1,7 +1,4 @@
 import type { PublicContent } from "@/types/site"
-import type { ChapterProgress, SubjectProgress, TopicProgress } from "@/types/syllabus"
-import { masteryFromAccuracy } from "@/lib/mastery"
-import { chapters } from "./syllabus"
 
 /**
  * Home-page content. Values are placeholders ("০০০+", "শিক্ষকের নাম") until the admin fills them in.
@@ -29,32 +26,4 @@ export const publicContent: PublicContent = {
     { id: "f-6", question: "কোনো প্রশ্ন না বুঝলে কী করবো?", answer: "ফলাফল পেজে প্রতিটি প্রশ্নের নিচে “সন্দেহ জিজ্ঞেস করো” বোতাম আছে। শিক্ষক উত্তর দিলে নোটিফিকেশন পাবে।" },
     { id: "f-7", question: "ভুল প্রশ্নগুলো আবার অনুশীলন করা যায়?", answer: "হ্যাঁ। সব ভুল প্রশ্ন বিষয় ও অধ্যায় অনুযায়ী “ভুলের খাতা”-য় জমা থাকে। “শুধু ভুলগুলো আবার দাও” চাপলে সেগুলো দিয়ে নতুন পরীক্ষা তৈরি হয়।" },
   ],
-}
-
-/** Demo student's progress. Deterministic so screens look the same on every reload. */
-export function buildChapterProgress(): ChapterProgress[] {
-  return chapters
-    .filter((c) => c.subjectId === "ssc-phy")
-    .slice(0, 6)
-    .map((c, i) => {
-      const accuracy = [0.8, 0.6, 0.42, 0.75, 0.55, 0.9][i]
-      return { chapterId: c.id, accuracy, testsTaken: [3, 2, 1, 2, 1, 4][i], mastery: masteryFromAccuracy(accuracy) }
-    })
-}
-
-export function buildTopicProgress(): TopicProgress[] {
-  return [
-    { topicId: "ssc-phy-1-t3", accuracy: 0.33, attempted: 6 },
-    { topicId: "ssc-phy-2-t4", accuracy: 0.4, attempted: 10 },
-    { topicId: "ssc-phy-2-t5", accuracy: 0.5, attempted: 4 },
-    { topicId: "ssc-phy-1-t1", accuracy: 0.85, attempted: 7 },
-  ]
-}
-
-export function buildSubjectProgress(): SubjectProgress[] {
-  return [
-    { subjectId: "ssc-phy", accuracy: 0.68, testsTaken: 13 },
-    { subjectId: "ssc-chem", accuracy: 0.54, testsTaken: 4 },
-    { subjectId: "ssc-hmath", accuracy: 0.47, testsTaken: 3 },
-  ]
 }

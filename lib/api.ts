@@ -10,16 +10,17 @@
 import { siteConfig } from "@/config/site"
 import { authStore } from "@/lib/auth-store"
 import { sleep } from "@/lib/utils"
-import type { AuthSession, LoginInput, RegisterInput, Role, User } from "@/types/user"
+import type { AuthSession, Batch, ChangePasswordInput, LoginInput, NotificationPrefs, ProfileUpdateInput, RegisterInput, Role, User } from "@/types/user"
 import type { Chapter, ChapterProgress, Level, Subject, SubjectProgress, Topic, TopicProgress } from "@/types/syllabus"
 import type { Attempt, AttemptResult, AttemptSummary, ChapterTestKind, Exam, ExamWithStatus, SubmitAnswersInput } from "@/types/exam"
 import type { ExamQuestion, Question } from "@/types/question"
 import type { Leaderboard, LeaderboardPeriod } from "@/types/leaderboard"
 import type { Notification } from "@/types/notification"
 import type { ChatRoom, Message } from "@/types/chat"
-import type { CreateDoubtInput, Doubt } from "@/types/doubt"
+import type { CreateDoubtInput, Doubt, DoubtWithContext } from "@/types/doubt"
 import type { Video } from "@/types/video"
 import type { ContactInput, PublicContent } from "@/types/site"
+import type { Mistake, ProgressReport } from "@/types/progress"
 
 export const USE_MOCK = siteConfig.features.useMock
 const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/$/, "")
@@ -366,60 +367,122 @@ export const api = {
     overview: () =>
       USE_MOCK
         ? mock(async (): Promise<StudentOverview> => {
-            const { db } = await mockDb()
-            const weakTopics = db.topicProgress
-              .filter((t) => t.accuracy < 0.6)
-              .sort((a, b) => a.accuracy - b.accuracy)
+            const m = await mockDb()
+            const uid = currentUserId()
+            const p = m.progressFor(uid)
+            const weakTopics = p.report.topics
+              .filter((t) => t.accuracy !== null && t.accuracy < 0.6 && t.answered >= 2)
+              .sort((a, b) => (a.accuracy ?? 0) - (b.accuracy ?? 0))
               .slice(0, 3)
               .map((t) => {
-                const topic = db.topics.find((x) => x.id === t.topicId) as Topic
-                const chapter = db.chapters.find((c) => c.id === topic.chapterId) as Chapter
-                return { ...t, topic, chapter }
+                const topic = m.db.topics.find((x) => x.id === t.id) as Topic
+                const chapter = m.db.chapters.find((c) => c.id === topic.chapterId) as Chapter
+                return { topicId: t.id, accuracy: t.accuracy as number, attempted: t.answered, topic, chapter }
               })
-            const ch = db.chapters.find((c) => c.id === "ssc-phy-2") ?? null
-            const subject = ch ? db.subjects.find((s) => s.id === ch.subjectId) : undefined
+            // Last chapter = the chapter of the most recent attempt.
+            const latest = m.db.attempts.filter((a) => a.userId === uid).sort((a, b) => b.submittedAt.localeCompare(a.submittedAt))[0]
+            const lastQ = latest ? m.db.questions.find((q) => q.id === latest.answers[0]?.questionId) : undefined
+            const ch = lastQ ? (m.db.chapters.find((c) => c.id === lastQ.chapterId) ?? null) : null
+            const subject = ch ? m.db.subjects.find((s) => s.id === ch.subjectId) : undefined
             return {
-              accuracy: 0.68,
+              accuracy: p.report.overall.accuracy ?? 0,
               rank: 23,
               streakDays: 5,
-              testsTaken: db.attempts.length,
-              subjects: db.subjectProgress,
+              testsTaken: p.report.overall.testsTaken,
+              subjects: p.subjectProgress,
               weakTopics,
               lastChapter: ch && subject ? { ...ch, subject } : null,
             }
           })
         : request<StudentOverview>("/progress/overview/"),
 
+    /** Full drill-down report for the progress page. */
+    report: () =>
+      USE_MOCK
+        ? mock(async () => (await mockDb()).progressFor(currentUserId()).report)
+        : request<ProgressReport>("/progress/report/"),
+
     chapters: (subjectId?: string) =>
       USE_MOCK
-        ? mock(async () => {
-            const { db } = await mockDb()
-            return db.chapterProgress.filter((p) => !subjectId || p.chapterId.startsWith(`${subjectId}-`))
-          })
+        ? mock(async () =>
+            (await mockDb()).progressFor(currentUserId()).chapterProgress.filter((p) => !subjectId || p.chapterId.startsWith(`${subjectId}-`))
+          )
         : request<ChapterProgress[]>("/progress/chapters/", { query: { subject: subjectId } }),
 
     topics: (chapterId: string) =>
       USE_MOCK
-        ? mock(async () => (await mockDb()).db.topicProgress.filter((t) => t.topicId.startsWith(`${chapterId}-`)))
+        ? mock(async () => (await mockDb()).progressFor(currentUserId()).topicProgress.filter((t) => t.topicId.startsWith(`${chapterId}-`)))
         : request<TopicProgress[]>("/progress/topics/", { query: { chapter: chapterId } }),
+  },
+
+  mistakes: {
+    list: () => (USE_MOCK ? mock(async () => (await mockDb()).mistakesFor(currentUserId())) : request<Mistake[]>("/mistakes/")),
+
+    /** "শিখে ফেলেছি": hide from the notebook. */
+    markLearned: (questionId: string) =>
+      USE_MOCK
+        ? mock(async () => {
+            const m = await mockDb()
+            if (!m.db.learned.includes(questionId)) m.db.learned.push(questionId)
+            m.persist()
+            return { ok: true }
+          })
+        : request<{ ok: boolean }>(`/mistakes/${questionId}/learned/`, { method: "POST" }),
+
+    /** Practice exam from the given mistakes ("শুধু ভুলগুলো আবার দাও"). */
+    practice: (questionIds: string[]) =>
+      USE_MOCK
+        ? mock(async () => {
+            const m = await mockDb()
+            if (!questionIds.length) throw new ApiError("অনুশীলনের জন্য কোনো ভুল প্রশ্ন নেই।", 400)
+            const e = m.findExam(m.mistakesExamId(questionIds.slice(0, 40))) ?? notFound("প্রশ্ন")
+            return withStatus(m, e)
+          })
+        : request<ExamWithStatus>("/mistakes/practice/", { method: "POST", body: { questionIds } }),
+  },
+
+  batches: {
+    /** Batches the signed-in user belongs to. */
+    mine: () =>
+      USE_MOCK
+        ? mock(async () => {
+            const m = await mockDb()
+            const me = authStore.get()?.user
+            return m.db.batches.filter((b) => me?.batchIds.includes(b.id))
+          })
+        : request<Batch[]>("/batches/mine/"),
   },
 
   leaderboard: {
     get: (period: LeaderboardPeriod, filters: { batchId?: string; subjectId?: string } = {}) =>
       USE_MOCK
-        ? mock(async () => (await mockDb()).buildLeaderboard(period))
+        ? mock(async () => {
+            const m = await mockDb()
+            const lb = m.buildLeaderboard(period, `${filters.batchId ?? ""}|${filters.subjectId ?? ""}`)
+            const me = authStore.get()?.user
+            // Respect "show my name on leaderboard" for the signed-in student's own row.
+            if (lb.me && me && !m.db.users.find((u) => u.id === me.id)?.showOnLeaderboard) lb.me = { ...lb.me, name: "তুমি (নাম লুকানো)" }
+            return lb
+          })
         : request<Leaderboard>("/leaderboard/", { query: { period, batch: filters.batchId, subject: filters.subjectId } }),
   },
 
   notifications: {
+    /** Students and teachers each get their own feed. */
     list: () =>
-      USE_MOCK ? mock(async () => (await mockDb()).db.notifications) : request<Notification[]>("/notifications/"),
+      USE_MOCK
+        ? mock(async () => {
+            const m = await mockDb()
+            return authStore.get()?.user.role === "teacher" ? m.db.teacherNotifications : m.db.notifications
+          })
+        : request<Notification[]>("/notifications/"),
 
     markAllRead: () =>
       USE_MOCK
         ? mock(async () => {
             const m = await mockDb()
-            m.db.notifications.forEach((n) => (n.read = true))
+            const list = authStore.get()?.user.role === "teacher" ? m.db.teacherNotifications : m.db.notifications
+            list.forEach((n) => (n.read = true))
             m.persist()
             return { ok: true }
           })
@@ -429,7 +492,7 @@ export const api = {
       USE_MOCK
         ? mock(async () => {
             const m = await mockDb()
-            const n = m.db.notifications.find((x) => x.id === id)
+            const n = [...m.db.notifications, ...m.db.teacherNotifications].find((x) => x.id === id)
             if (n) n.read = true
             m.persist()
             return { ok: true }
@@ -438,49 +501,86 @@ export const api = {
   },
 
   chat: {
-    rooms: () => (USE_MOCK ? mock(async () => (await mockDb()).db.chatRooms) : request<ChatRoom[]>("/chat/rooms/")),
+    /** Rooms for the user's batches. `locked` is true while a live exam for that batch is running. */
+    rooms: () =>
+      USE_MOCK
+        ? mock(async () => {
+            const m = await mockDb()
+            const me = authStore.get()?.user ?? notFound("ব্যবহারকারী")
+            return m.db.chatRooms
+              .filter((r) => me.batchIds.includes(r.batchId))
+              .map((r) => ({
+                ...r,
+                locked: m.db.exams.some((e) => e.type === "live" && e.batchId === r.batchId && m.examStatus(e) === "live"),
+                lastMessageAt: m.db.messages.filter((x) => x.roomId === r.id).at(-1)?.createdAt,
+              }))
+          })
+        : request<ChatRoom[]>("/chat/rooms/"),
 
     messages: (roomId: string, after?: string) =>
       USE_MOCK
-        ? mock(async () =>
-            (await mockDb()).db.messages.filter((m) => m.roomId === roomId && (!after || m.createdAt > after))
-          )
+        ? mock(async () => (await mockDb()).db.messages.filter((m) => m.roomId === roomId && (!after || m.createdAt > after)))
         : request<Message[]>(`/chat/rooms/${roomId}/messages/`, { query: { after } }),
 
-    send: (roomId: string, text: string) =>
+    send: (roomId: string, input: { text: string; imageUrl?: string }) =>
       USE_MOCK
         ? mock(async () => {
-            const { db } = await mockDb()
+            const m = await mockDb()
             const me = authStore.get()?.user ?? notFound("ব্যবহারকারী")
+            const room = (await api.chat.rooms()).find((r) => r.id === roomId)
+            if (room?.locked) throw new ApiError("লাইভ পরীক্ষা চলছে — চ্যাট বন্ধ।", 423)
             const msg: Message = {
               id: `m-${Date.now()}`,
               roomId,
               senderId: me.id,
               senderName: me.name,
               senderRole: me.role,
-              text,
+              text: input.text,
+              imageUrl: input.imageUrl,
               createdAt: new Date().toISOString(),
             }
-            db.messages.push(msg)
+            m.db.messages.push(msg)
+            m.persist()
             return msg
           })
-        : request<Message>(`/chat/rooms/${roomId}/messages/`, { method: "POST", body: { text } }),
+        : request<Message>(`/chat/rooms/${roomId}/messages/`, { method: "POST", body: input }),
+
+    report: (messageId: string) =>
+      USE_MOCK
+        ? mock(async () => {
+            const m = await mockDb()
+            const msg = m.db.messages.find((x) => x.id === messageId)
+            if (msg) msg.reported = true
+            m.persist()
+            return { ok: true }
+          })
+        : request<{ ok: boolean }>(`/chat/messages/${messageId}/report/`, { method: "POST" }),
   },
 
   doubts: {
-    list: () => (USE_MOCK ? mock(async () => (await mockDb()).db.doubts) : request<Doubt[]>("/doubts/")),
+    list: () =>
+      USE_MOCK
+        ? mock(async () => {
+            const m = await mockDb()
+            const uid = currentUserId()
+            return m.db.doubts.filter((d) => d.studentId === uid).map((d) => withDoubtContext(m, d))
+          })
+        : request<DoubtWithContext[]>("/doubts/"),
 
     get: (id: string) =>
       USE_MOCK
-        ? mock(async () => (await mockDb()).db.doubts.find((d) => d.id === id) ?? notFound("প্রশ্ন"))
-        : request<Doubt>(`/doubts/${id}/`),
+        ? mock(async () => {
+            const m = await mockDb()
+            return withDoubtContext(m, m.db.doubts.find((d) => d.id === id) ?? notFound("সন্দেহ"))
+          })
+        : request<DoubtWithContext>(`/doubts/${id}/`),
 
     create: (input: CreateDoubtInput) =>
       USE_MOCK
         ? mock(async () => {
-            const { db } = await mockDb()
+            const m = await mockDb()
             const me = authStore.get()?.user ?? notFound("ব্যবহারকারী")
-            const q = db.questions.find((x) => x.id === input.questionId) ?? notFound("প্রশ্ন")
+            const q = m.db.questions.find((x) => x.id === input.questionId) ?? notFound("প্রশ্ন")
             const doubt: Doubt = {
               id: `d-${Date.now()}`,
               studentId: me.id,
@@ -494,11 +594,26 @@ export const api = {
               replies: [],
               createdAt: new Date().toISOString(),
             }
-            db.doubts.unshift(doubt)
-            ;(await mockDb()).persist()
+            m.db.doubts.unshift(doubt)
+            m.persist()
             return doubt
           })
         : request<Doubt>("/doubts/", { method: "POST", body: input }),
+
+    /** Add a message to a doubt thread (student follow-up or teacher answer). */
+    reply: (id: string, text: string) =>
+      USE_MOCK
+        ? mock(async () => {
+            const m = await mockDb()
+            const me = authStore.get()?.user ?? notFound("ব্যবহারকারী")
+            const d = m.db.doubts.find((x) => x.id === id) ?? notFound("সন্দেহ")
+            d.replies.push({ id: `dr-${Date.now()}`, authorId: me.id, authorName: me.name, authorRole: me.role, text, createdAt: new Date().toISOString() })
+            if (me.role === "teacher") d.status = "answered"
+            else if (d.status === "resolved") d.status = "open"
+            m.persist()
+            return withDoubtContext(m, d)
+          })
+        : request<DoubtWithContext>(`/doubts/${id}/replies/`, { method: "POST", body: { text } }),
   },
 
   videos: {
@@ -515,5 +630,74 @@ export const api = {
       USE_MOCK
         ? mock(async () => (await mockDb()).db.videos.find((v) => v.id === id) ?? notFound("ভিডিও"))
         : request<Video>(`/videos/${id}/`),
+
+    setWatched: (id: string, watched: boolean) =>
+      USE_MOCK
+        ? mock(async () => {
+            const m = await mockDb()
+            const v = m.db.videos.find((x) => x.id === id) ?? notFound("ভিডিও")
+            v.watched = watched
+            m.persist()
+            return v
+          })
+        : request<Video>(`/videos/${id}/watched/`, { method: "POST", body: { watched } }),
   },
+
+  profile: {
+    update: (input: ProfileUpdateInput) =>
+      USE_MOCK
+        ? mock(async () => {
+            const m = await mockDb()
+            const session = authStore.get() ?? notFound("ব্যবহারকারী")
+            const user: User = { ...session.user, ...input }
+            m.db.userEdits[user.id] = { ...m.db.userEdits[user.id], ...input }
+            const idx = m.db.users.findIndex((u) => u.id === user.id)
+            if (idx >= 0) m.db.users[idx] = { ...m.db.users[idx], ...input }
+            m.persist()
+            authStore.set({ ...session, user })
+            return user
+          })
+        : request<User>("/auth/me/", { method: "PATCH", body: input }).then((user) => {
+            const s = authStore.get()
+            if (s) authStore.set({ ...s, user })
+            return user
+          }),
+
+    changePassword: (input: ChangePasswordInput) =>
+      USE_MOCK
+        ? mock(() => {
+            if (input.current.length < 6) throw new ApiError("বর্তমান পাসওয়ার্ড সঠিক নয়।", 400)
+            if (input.current === input.next) throw new ApiError("নতুন পাসওয়ার্ড আগেরটার থেকে আলাদা হতে হবে।", 400)
+            return { ok: true }
+          })
+        : request<{ ok: boolean }>("/auth/password/", { method: "POST", body: input }),
+
+    prefs: () =>
+      USE_MOCK
+        ? mock(async () => {
+            const m = await mockDb()
+            return m.db.prefs[currentUserId()] ?? m.DEFAULT_PREFS
+          })
+        : request<NotificationPrefs>("/auth/me/notification-prefs/"),
+
+    updatePrefs: (prefs: NotificationPrefs) =>
+      USE_MOCK
+        ? mock(async () => {
+            const m = await mockDb()
+            m.db.prefs[currentUserId()] = prefs
+            m.persist()
+            return prefs
+          })
+        : request<NotificationPrefs>("/auth/me/notification-prefs/", { method: "PUT", body: prefs }),
+  },
+}
+
+function withDoubtContext(m: MockModule, d: Doubt): DoubtWithContext {
+  const question = m.db.questions.find((q) => q.id === d.questionId) as Question
+  return {
+    ...d,
+    question,
+    subjectName: m.db.subjects.find((s) => s.id === d.subjectId)?.name ?? "",
+    chapterName: m.db.chapters.find((c) => c.id === d.chapterId)?.name ?? "",
+  }
 }

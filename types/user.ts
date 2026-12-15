@@ -54,3 +54,7 @@ export type NotificationPrefs = {
   doubtReplies: boolean
   notices: boolean
 }
+
+export type ProfileUpdateInput = Partial<Pick<User, "name" | "email" | "institution" | "level" | "examYear" | "avatarUrl" | "showOnLeaderboard">>
+
+export type ChangePasswordInput = { current: string; next: string }

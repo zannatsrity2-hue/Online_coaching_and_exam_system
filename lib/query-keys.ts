@@ -29,13 +29,18 @@ export const qk = {
     result: (id: string) => ["attempts", "result", id] as const,
   },
   progress: {
+    all: ["progress"] as const,
     overview: ["progress", "overview"] as const,
+    report: ["progress", "report"] as const,
     chapters: (subjectId?: string) => ["progress", "chapters", subjectId ?? "all"] as const,
     topics: (chapterId: string) => ["progress", "topics", chapterId] as const,
   },
   leaderboard: (period: LeaderboardPeriod, filters: { batchId?: string; subjectId?: string } = {}) =>
     ["leaderboard", period, filters] as const,
   notifications: ["notifications"] as const,
+  mistakes: ["mistakes"] as const,
+  myBatches: ["batches", "mine"] as const,
+  prefs: ["profile", "prefs"] as const,
   chat: {
     rooms: ["chat", "rooms"] as const,
     messages: (roomId: string) => ["chat", "messages", roomId] as const,
@@ -45,6 +50,7 @@ export const qk = {
     detail: (id: string) => ["doubts", id] as const,
   },
   videos: {
+    all: ["videos"] as const,
     list: (filters: { subjectId?: string; chapterId?: string } = {}) => ["videos", "list", filters] as const,
     detail: (id: string) => ["videos", id] as const,
   },

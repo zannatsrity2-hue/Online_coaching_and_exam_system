@@ -6,10 +6,22 @@ import type { Video } from "@/types/video"
 import { demoUsers, placeholderStudents } from "./users"
 import { ago, DAY, HOUR, MIN } from "./time"
 
-/** Deterministic placeholder scores per period; the demo student sits outside the top 10 on purpose. */
-export function buildLeaderboard(period: LeaderboardPeriod): Leaderboard {
+/** Small string hash so each filter combination gets its own (stable) placeholder ranking. */
+function hash(s: string): number {
+  let h = 2166136261
+  for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619)
+  return h >>> 0
+}
+
+/** Deterministic placeholder scores per period and filter; the demo student sits outside the top 10 on purpose. */
+export function buildLeaderboard(period: LeaderboardPeriod, filterKey = ""): Leaderboard {
   const base = period === "daily" ? 40 : period === "weekly" ? 260 : 1040
-  const entries = placeholderStudents.slice(0, 20).map((s, i) => ({
+  const seed = hash(`${period}|${filterKey}`)
+  const pool = placeholderStudents.slice(0, 20)
+  // Rotate who leads based on the filter, so switching filters visibly changes the board.
+  const shift = filterKey.replace(/\|/g, "") ? seed % pool.length : 0
+  const order = [...pool.slice(shift), ...pool.slice(0, shift)]
+  const entries = order.map((s, i) => ({
     rank: i + 1,
     userId: s.id,
     name: s.name,
@@ -18,7 +30,7 @@ export function buildLeaderboard(period: LeaderboardPeriod): Leaderboard {
     accuracy: Math.max(0.45, 0.96 - i * 0.022),
   }))
   const me = {
-    rank: period === "daily" ? 14 : 23,
+    rank: period === "daily" ? 14 : 11 + (seed % 15),
     userId: demoUsers.student.id,
     name: demoUsers.student.name,
     institution: demoUsers.student.institution,
@@ -35,6 +47,16 @@ export function buildNotifications(): Notification[] {
     { id: "n-3", type: "doubt", title: "সন্দেহের উত্তর এসেছে", body: "শিক্ষক তোমার প্রশ্নের উত্তর দিয়েছেন।", href: "/doubts/d-1", createdAt: ago(3 * HOUR), read: false },
     { id: "n-4", type: "notice", title: "নোটিশ", body: "নমুনা নোটিশ: পরের সপ্তাহের ক্লাস রুটিন প্রকাশিত হয়েছে।", href: "/notifications", createdAt: ago(1 * DAY + 2 * HOUR), read: true },
     { id: "n-5", type: "chat", title: "ব্যাচ চ্যাটে নতুন বার্তা", body: "SSC ২০২৭ — ব্যাচ ক", href: "/chat", createdAt: ago(4 * DAY), read: true },
+  ]
+}
+
+/** Teachers get their own feed: new doubts, submissions, notices. */
+export function buildTeacherNotifications(): Notification[] {
+  return [
+    { id: "tn-1", type: "doubt", title: "নতুন সন্দেহ", body: "শিক্ষার্থীর নাম: গতি অধ্যায়ের একটি প্রশ্ন নিয়ে সন্দেহ জানিয়েছে।", href: "/teacher/doubts", createdAt: ago(5 * HOUR), read: false },
+    { id: "tn-2", type: "exam", title: "লাইভ পরীক্ষা চলছে", body: "সাপ্তাহিক লাইভ পরীক্ষা — পদার্থবিজ্ঞান (নমুনা) শুরু হয়েছে।", href: "/teacher/exams", createdAt: ago(5 * MIN), read: false },
+    { id: "tn-3", type: "result", title: "পরীক্ষার রিপোর্ট তৈরি", body: "গত সপ্তাহের লাইভ পরীক্ষার রিপোর্ট দেখা যাবে।", href: "/teacher/exams", createdAt: ago(5 * DAY), read: true },
+    { id: "tn-4", type: "notice", title: "নোটিশ", body: "নমুনা নোটিশ: শিক্ষক মিটিং বৃহস্পতিবার।", href: "/teacher/notifications", createdAt: ago(2 * DAY), read: true },
   ]
 }
 

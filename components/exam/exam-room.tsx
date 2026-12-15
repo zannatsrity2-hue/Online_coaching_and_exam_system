@@ -247,6 +247,8 @@ function ExamSession({ userId, exam, questions }: { userId: string; exam: ExamWi
         }
         void qc.invalidateQueries({ queryKey: qk.attempts.all })
         void qc.invalidateQueries({ queryKey: qk.exams.all })
+        void qc.invalidateQueries({ queryKey: qk.progress.all })
+        void qc.invalidateQueries({ queryKey: qk.mistakes })
         toast.success(auto ? "সময় শেষ, উত্তর জমা হয়েছে" : "উত্তর জমা হয়েছে")
         router.replace(`/results/${attempt.id}`)
       } catch (err) {

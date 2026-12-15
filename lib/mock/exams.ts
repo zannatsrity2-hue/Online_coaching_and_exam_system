@@ -100,6 +100,30 @@ function retest(attemptId: string, attempts: Attempt[], base: (id: string) => Ex
   }
 }
 
+/** Mistake-notebook practice: "mk-3.7.12" = questions q-3, q-7, q-12. */
+export const mistakesExamId = (questionIds: string[]) => `mk-${questionIds.map((id) => id.replace(/^q-/, "")).join(".")}`
+
+function mistakesExam(id: string): Exam | undefined {
+  const ids = id.slice(3).split(".").filter(Boolean).map((n) => `q-${n}`)
+  const qs = ids.map((x) => questions.find((q) => q.id === x)).filter((q): q is Question => !!q)
+  if (!qs.length) return undefined
+  return {
+    id,
+    title: "ভুলের খাতা থেকে অনুশীলন",
+    type: "practice",
+    level: qs[0].level,
+    subjectId: qs[0].subjectId,
+    chapterIds: [...new Set(qs.map((q) => q.chapterId))],
+    questionIds: qs.map((q) => q.id),
+    questionCount: qs.length,
+    durationSec: Math.max(60, qs.length * 60),
+    settings: practiceSettings,
+    state: "live",
+    participants: 0,
+    createdBy: "system",
+  }
+}
+
 /** Find any exam by id: stored exams first, then rebuildable chapter tests and retests. */
 export function resolveExam(id: string, exams: Exam[], attempts: Attempt[]): Exam | undefined {
   const base = (x: string): Exam | undefined => {
@@ -110,6 +134,7 @@ export function resolveExam(id: string, exams: Exam[], attempts: Attempt[]): Exa
     return undefined
   }
   if (id.startsWith("rt-")) return retest(id.slice(3), attempts, base)
+  if (id.startsWith("mk-")) return mistakesExam(id)
   return base(id)
 }
 
@@ -153,9 +178,14 @@ export function buildAttempts(): Attempt[] {
       rank, answers, tabSwitches: 0,
     }
   }
+  // Oldest first in time; together they give the progress chart a few weeks of history.
   return [
+    mk("at-7", "ct-quick-ssc-phy-1", 27, ["a", "c", "a", "a", "b", "d", "c", null, "a", "b"]),
+    mk("at-6", "ct-quick-ssc-phy-2", 20, ["a", "d", "c", "c", "c", "a", "b", "a", null, "d"]),
+    mk("at-5", "ct-quick-ssc-phy-1", 14, ["b", "c", "c", "d", "a", "d", "a", "b", "c", "c"]),
+    mk("at-4", "ct-full-ssc-phy-2", 10, ["c", "d", "b", "a", "c", "b", "c", "b", "a", "b"]),
     mk("at-1", "ct-quick-ssc-phy-1", 4, ["b", "c", "b", "a", null, "d", "a", "b", "c", null]),
     mk("at-2", "ct-quick-ssc-phy-2", 2, ["c", "d", "b", "b", "d", "b", "c", "a", "a", "b"]),
     mk("at-3", "e-live-ended", 6, ["b", "c", "a", "d", "a"], 7),
-  ]
+  ].sort((a, b) => b.submittedAt.localeCompare(a.submittedAt))
 }

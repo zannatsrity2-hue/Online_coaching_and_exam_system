@@ -15,7 +15,10 @@ export function initials(name: string): string {
   return name
     .trim()
     .split(/\s+/)
+    // Skip number words ("শিক্ষার্থী ০১" → "শ", not "শ০").
+    .filter((w) => !/^[0-9০-৯]/.test(w))
     .slice(0, 2)
-    .map((w) => Array.from(w)[0] ?? "")
+    // First letter only: skips brackets and punctuation ("(নাম লুকানো)" → "ন").
+    .map((w) => /\p{L}/u.exec(w)?.[0] ?? "")
     .join("")
 }

@@ -115,3 +115,15 @@ export function splitCountdown(ms: number): { days: number; hours: number; minut
     seconds: s % 60,
   };
 }
+
+/** Bangladesh calendar day as YYYY-MM-DD (for grouping by day). */
+export function dhakaDayKey(date: Date | string | number): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(date))
+}
+
+/** "আজ", "গতকাল", or "সোমবার, ১৫ ডিসেম্বর" for a day key from dhakaDayKey(). */
+export function formatBnDayLabel(dayKey: string, now: number = Date.now()): string {
+  if (dayKey === dhakaDayKey(now)) return "আজ"
+  if (dayKey === dhakaDayKey(now - 86_400_000)) return "গতকাল"
+  return formatBnDate(`${dayKey}T12:00:00+06:00`, { weekday: true })
+}
