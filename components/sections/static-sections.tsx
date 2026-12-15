@@ -14,7 +14,7 @@ export function StatsRow({ stats }: { stats: HomeStat[] }) {
   if (!stats.length) return null
   return (
     <section aria-label="সংখ্যায় আমরা" className="container-site pt-14 md:pt-20">
-      <dl className="grid gap-8 sm:grid-cols-3">
+      <dl className="grid grid-cols-1 gap-8 sm:grid-cols-3">
         {stats.map((s) => (
           <div key={s.id} className="flex flex-col-reverse gap-3">
             <dt className="font-heading text-[17px] text-ink-2">{s.label}</dt>
@@ -92,7 +92,7 @@ export function FeaturesSection() {
         title="শুধু নম্বর না, কোথায় আটকাচ্ছো সেটাও দেখবে"
         lead="প্রতিটি পরীক্ষার পর অধ্যায় আর টপিক ধরে হিসাব জমা হয়, যাতে পরের পড়াটা ঠিক জায়গায় দিতে পারো।"
       />
-      <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
         <li className="card-brand card-hover flex flex-col gap-4 p-5">
           <Illustration>
             <div className="flex items-center justify-between text-sm">
@@ -165,7 +165,7 @@ export function TeachersSection({ teachers }: { teachers: Teacher[] }) {
     <section id="teachers" aria-labelledby="teachers-title" className="scroll-mt-4">
       <div className="container-site section-y">
         <SectionHeading id="teachers-title" eyebrow="শিক্ষকগণ" title="যাঁরা প্রশ্ন বানান, উত্তরও দেন" />
-        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {teachers.map((t) => (
             <li key={t.id} className="card-brand flex items-center gap-4 p-5">
               <span
@@ -195,7 +195,7 @@ export function TestimonialsSection({ testimonials }: { testimonials: Testimonia
   return (
     <section aria-labelledby="testimonials-title" className="container-site section-y">
       <SectionHeading id="testimonials-title" eyebrow="শিক্ষার্থীদের কথা" title="যারা নিয়মিত পরীক্ষা দিচ্ছে" />
-      <ul className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
         {testimonials.map((t) => (
           <li key={t.id}>
             <figure className="card-brand flex h-full flex-col gap-4 p-6">
@@ -225,7 +225,7 @@ export function FaqSection({ faq }: { faq: FaqItem[] }) {
   }
   return (
     <section id="faq" aria-labelledby="faq-title" className="container-site section-y scroll-mt-4">
-      <div className="grid gap-10 lg:grid-cols-[1fr_1.6fr]">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_1.6fr]">
         <SectionHeading
           id="faq-title"
           eyebrow="প্রশ্নোত্তর"

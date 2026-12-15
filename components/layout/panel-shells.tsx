@@ -46,7 +46,8 @@ export function TeacherShell({ children }: { children: React.ReactNode }) {
       nav={teacherNav}
       notificationsHref="/teacher/notifications"
       profileHref="/teacher/profile"
-      searchPlaceholder="প্রশ্ন বা শিক্ষার্থী খুঁজুন…"
+      searchPlaceholder="প্রশ্ন খুঁজুন…"
+      searchHref="/teacher/questions"
     >
       {children}
     </DashboardShell>
@@ -61,6 +62,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       nav={adminNav}
       profileHref="/admin/settings"
       searchPlaceholder="ব্যবহারকারী বা ব্যাচ খুঁজুন…"
+      searchHref="/admin/users"
     >
       {children}
     </DashboardShell>

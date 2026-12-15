@@ -169,7 +169,7 @@ export function LeaderboardView() {
       {me && !meInTop && !lb.isPending && (
         <div className="sticky bottom-20 z-20 mt-6 lg:bottom-4">
           <p className="mb-1 font-heading text-sm font-semibold text-ink-2">তোমার অবস্থান</p>
-          <div className="card-brand overflow-hidden shadow-[0_8px_24px_rgb(17_18_20/0.12),inset_0_0_0_1px_var(--color-peach)]">
+          <div className="card-brand overflow-hidden shadow-pinned">
             <Row e={me} me />
           </div>
         </div>

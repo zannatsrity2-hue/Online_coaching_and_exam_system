@@ -271,13 +271,3 @@ export function createHeroScene(canvas: HTMLCanvasElement, stage: HTMLElement): 
     },
   }
 }
-
-/** True when the browser can create a WebGL context. */
-export function hasWebGL(): boolean {
-  try {
-    const c = document.createElement("canvas")
-    return !!(c.getContext("webgl2") || c.getContext("webgl"))
-  } catch {
-    return false
-  }
-}

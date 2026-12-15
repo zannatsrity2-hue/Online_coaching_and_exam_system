@@ -57,7 +57,7 @@ function FlipTile({ char, tone }: { char: string; tone: FlipTone }) {
   const glyph = "block h-(--h) text-center leading-(--h)"
 
   return (
-    <span className="relative inline-block h-(--h) w-(--w) rounded-(--r) shadow-[0_2px_0_rgb(0_0_0/0.25)] perspective-[300px] transition-colors duration-200">
+    <span className="relative inline-block h-(--h) w-(--w) rounded-(--r) shadow-tile perspective-[300px] transition-colors duration-200">
       {/* static: new top, old bottom */}
       <span className={cn(half, "top-0 rounded-t-(--r)", t.top)}>
         <span className={glyph}>{shown}</span>

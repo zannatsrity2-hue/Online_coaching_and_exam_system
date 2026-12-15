@@ -56,7 +56,7 @@ export function SubjectsSection() {
               <EmptyState compact title="এই স্তরের বিষয় শীঘ্রই যোগ হবে" />
             </div>
           ) : (
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {q.data.map((s) => (
                 <li key={s.id}>
                   <Link
@@ -133,7 +133,7 @@ export function LiveExamsSection() {
           <EmptyState compact title="এই মুহূর্তে কোনো লাইভ পরীক্ষা নির্ধারিত নেই" description="নতুন পরীক্ষা যোগ হলে এখানে দেখা যাবে।" />
         </div>
       ) : (
-        <ul className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {upcoming.map((e) => (
             <LiveExamCard key={e.id} exam={e} />
           ))}

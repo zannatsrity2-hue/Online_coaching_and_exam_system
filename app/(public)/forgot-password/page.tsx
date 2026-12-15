@@ -5,7 +5,6 @@ import { ForgotPasswordFlow } from "@/components/auth/forgot-password-flow"
 export const metadata: Metadata = {
   title: "পাসওয়ার্ড রিসেট",
   description: "OTP যাচাই করে নতুন পাসওয়ার্ড সেট করো।",
-  robots: { index: false },
 }
 
 export default function ForgotPasswordPage() {

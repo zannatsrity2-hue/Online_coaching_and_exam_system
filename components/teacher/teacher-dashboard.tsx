@@ -60,7 +60,7 @@ export function TeacherDashboardView() {
           <li key={t.label}>
             <Link
               href={t.href}
-              className={cn("card-brand card-hover flex h-full flex-col gap-3 p-5", t.hot && "shadow-[0_1px_0_rgb(0_0_0/0.06),inset_0_0_0_2px_var(--color-peach)]")}
+              className={cn("card-brand card-hover flex h-full flex-col gap-3 p-5", t.hot && "shadow-card-hot")}
             >
               <span className={cn("flex size-10 items-center justify-center rounded-full", t.hot ? "bg-orange text-white" : "bg-al-0 text-ink")}>
                 <t.icon aria-hidden="true" className="size-5" />

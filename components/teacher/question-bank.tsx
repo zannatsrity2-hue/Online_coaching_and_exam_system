@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { useSearchParams } from "next/navigation"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { Check, ChevronLeft, ChevronRight, Eye, FilePlus2, Pencil, RotateCcw, Search, Trash2, Upload } from "lucide-react"
@@ -114,7 +115,10 @@ function FilterSelect({ id, label, value, onChange, options, disabled }: { id: s
 export function QuestionBankView() {
   const qc = useQueryClient()
   const tree = useSyllabusTree()
-  const [search, setSearch] = React.useState("")
+  // ?q= comes from the top-bar search; a new one replaces what is typed here.
+  const urlQ = useSearchParams().get("q") ?? ""
+  const [search, setSearch] = React.useState(urlQ)
+  const [seenQ, setSeenQ] = React.useState(urlQ)
   const deferredSearch = React.useDeferredValue(search)
   const [level, setLevel] = React.useState("all")
   const [subject, setSubject] = React.useState("all")
@@ -126,6 +130,11 @@ export function QuestionBankView() {
   const [selected, setSelected] = React.useState<Set<string>>(new Set())
   const [preview, setPreview] = React.useState<Question | null>(null)
   const [confirm, setConfirm] = React.useState<string[] | null>(null)
+  if (urlQ !== seenQ) {
+    setSeenQ(urlQ)
+    setSearch(urlQ)
+    setPage(0)
+  }
 
   const filters: QuestionFilters = {
     search: deferredSearch || undefined,

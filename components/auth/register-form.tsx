@@ -163,7 +163,7 @@ export function RegisterForm() {
               <Input id="r-email" type="email" autoComplete="email" aria-invalid={!!errors.email} {...form.register("email")} />
               <FieldError errors={[errors.email]} />
             </Field>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field data-invalid={!!errors.password}>
                 <FieldLabel htmlFor="r-pass">পাসওয়ার্ড</FieldLabel>
                 <PasswordInput id="r-pass" autoComplete="new-password" aria-invalid={!!errors.password} {...form.register("password")} />

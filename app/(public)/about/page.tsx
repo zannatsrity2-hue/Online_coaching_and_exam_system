@@ -47,7 +47,7 @@ export default async function AboutPage() {
         <div className="hidden px-[10%] lg:block">
           <Ruler decorative value={0.5} majors={5} minorPerGap={4} />
         </div>
-        <ol className="grid gap-4 sm:grid-cols-2 lg:mt-4 lg:grid-cols-5">
+        <ol className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:mt-4 lg:grid-cols-5">
           {flow.map((f, i) => (
             <li key={f.title} className="card-brand p-5">
               <span className="num text-sm font-semibold text-orange-text">{["০১", "০২", "০৩", "০৪", "০৫"][i]}</span>
@@ -63,7 +63,7 @@ export default async function AboutPage() {
       <section id="contact" aria-labelledby="contact-title" className="scroll-mt-4 bg-al-2/60">
         <div className="container-site section-y">
           <SectionHeading id="contact-title" eyebrow="যোগাযোগ" title="প্রশ্ন থাকলে জানাও" />
-          <div className="grid gap-8 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
             <div className="space-y-6">
               <ul className="card-brand divide-y divide-al-2">
                 <li className="flex gap-4 p-5">

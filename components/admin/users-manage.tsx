@@ -289,11 +289,20 @@ export function UsersManageView() {
   const router = useRouter()
   const pathname = usePathname()
   const [tab, setTab] = React.useState<RoleTab>(params.get("tab") === "teacher" ? "teacher" : "student")
-  const [search, setSearch] = React.useState("")
+  // ?q= comes from the top-bar search; a new one replaces what is typed here.
+  const urlQ = params.get("q") ?? ""
+  const [search, setSearch] = React.useState(urlQ)
+  const [seenQ, setSeenQ] = React.useState(urlQ)
   const [batch, setBatch] = React.useState("all")
   const [page, setPage] = React.useState(0)
   const [dialog, setDialog] = React.useState<{ open: boolean; user: AdminUser | null; key: number }>({ open: params.get("new") === "1", user: null, key: 0 })
   const [confirm, setConfirm] = React.useState<{ kind: "block" | "reset"; user: AdminUser } | null>(null)
+
+  if (urlQ !== seenQ) {
+    setSeenQ(urlQ)
+    setSearch(urlQ)
+    setPage(0)
+  }
 
   const q = useQuery({ queryKey: qk.admin.users, queryFn: api.admin.users })
   const batches = useQuery({ queryKey: qk.admin.batches, queryFn: api.admin.batches })
@@ -317,12 +326,13 @@ export function UsersManageView() {
   }
 
   const all = q.data ?? []
-  const counts = { student: all.filter((u) => u.role === "student").length, teacher: all.filter((u) => u.role === "teacher").length }
   const needle = search.trim().toLowerCase()
-  const list = all
-    .filter((u) => u.role === tab)
+  const matches = all
     .filter((u) => batch === "all" || u.batchIds.includes(batch))
-    .filter((u) => !needle || [u.name, u.phone, u.email ?? "", u.institution ?? ""].some((s) => s.toLowerCase().includes(needle)))
+    .filter((u) => !needle || [u.name, u.phone, u.email ?? "", u.institution ?? "", ...u.batchNames].some((s) => s.toLowerCase().includes(needle)))
+  // Tab counts follow the search, so a match on the other tab is visible.
+  const counts = { student: matches.filter((u) => u.role === "student").length, teacher: matches.filter((u) => u.role === "teacher").length }
+  const list = matches.filter((u) => u.role === tab)
   const pages = Math.max(1, Math.ceil(list.length / PAGE))
   const current = Math.min(page, pages - 1)
   const shown = list.slice(current * PAGE, current * PAGE + PAGE)

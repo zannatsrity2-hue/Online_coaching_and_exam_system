@@ -532,7 +532,7 @@ type QuestionCardProps = {
 function QuestionCard({ q, index, order, choice, marked, active, onChoose, onMark }: QuestionCardProps) {
   const groupId = `q-${q.id}`
   return (
-    <section id={groupId} aria-labelledby={`${groupId}-title`} className={cn("card-brand scroll-mt-32 space-y-5 p-5 sm:p-6", active && "shadow-[0_1px_0_rgb(0_0_0/0.06),inset_0_0_0_2px_var(--color-peach)]")}>
+    <section id={groupId} aria-labelledby={`${groupId}-title`} className={cn("card-brand scroll-mt-32 space-y-5 p-5 sm:p-6", active && "shadow-card-hot")}>
       <div className="flex items-start justify-between gap-3">
         <h2 id={`${groupId}-title`} className="font-heading text-sm font-semibold text-ink-2">
           প্রশ্ন <span className="num">{toBnDigits(index + 1)}</span>

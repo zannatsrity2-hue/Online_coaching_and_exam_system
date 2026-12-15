@@ -118,7 +118,7 @@ export function StudentDashboard() {
         <div className="lg:col-span-2">
           <NextLiveExam />
         </div>
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-1">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-1">
           <Link href="/leaderboard" className="card-brand card-hover flex items-center gap-4 p-5">
             <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-ink text-white">
               <Trophy aria-hidden="true" className="size-5" />

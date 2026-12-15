@@ -144,7 +144,7 @@ export function FormDemo() {
           />
           <FieldError errors={[errors.level]} />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field data-invalid={!!errors.password}>
             <FieldLabel htmlFor="sg-pass">পাসওয়ার্ড</FieldLabel>
             <Input id="sg-pass" type="password" autoComplete="new-password" aria-invalid={!!errors.password} {...form.register("password")} />
@@ -181,7 +181,7 @@ export function FormDemo() {
 export function ControlsDemo() {
   const [answer, setAnswer] = React.useState("b")
   return (
-    <div className="grid gap-6 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
       <div className="card-brand space-y-4 p-6">
         <p className="font-heading font-semibold">রেডিও (MCQ উত্তর)</p>
         <RadioGroup value={answer} onValueChange={setAnswer} aria-label="উত্তর বেছে নাও">
@@ -294,7 +294,7 @@ export function DataDisplayDemo() {
     { rank: 3, name: "শিক্ষার্থী ০৩", score: 47, ok: false },
   ]
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <div className="card-brand overflow-hidden">
         <Table>
           <TableHeader>

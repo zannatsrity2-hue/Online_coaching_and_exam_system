@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { Menu, Search, CircleUserRound } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 import { Logo } from "@/components/brand"
@@ -22,7 +23,9 @@ type DashboardShellProps = {
   /** Admins have no notifications page: omit to hide the bell. */
   notificationsHref?: string
   profileHref: string
-  searchPlaceholder?: string
+  searchPlaceholder: string
+  /** List page the top-bar search opens, filtered with ?q= (e.g. the question bank). */
+  searchHref: string
   children: React.ReactNode
 }
 
@@ -60,10 +63,17 @@ export function DashboardShell({
   nav,
   notificationsHref,
   profileHref,
-  searchPlaceholder = "খুঁজুন…",
+  searchPlaceholder,
+  searchHref,
   children,
 }: DashboardShellProps) {
   const [open, setOpen] = React.useState(false)
+  const router = useRouter()
+  const onSearch = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const q = String(new FormData(e.currentTarget).get("q") ?? "").trim()
+    router.push(q ? searchHref + "?q=" + encodeURIComponent(q) : searchHref)
+  }
 
   const brand = (
     <div className="px-6 pt-6 pb-5">
@@ -102,13 +112,12 @@ export function DashboardShell({
               </SheetContent>
             </Sheet>
 
-            {/* TODO(phase 4/5): wire search to the page's data (question bank, users…) */}
-            <form role="search" className="relative hidden max-w-md flex-1 sm:block" onSubmit={(e) => e.preventDefault()}>
+            <form role="search" className="relative hidden max-w-md flex-1 sm:block" onSubmit={onSearch}>
               <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-2" />
               <label htmlFor="panel-search" className="sr-only">
                 {searchPlaceholder}
               </label>
-              <Input id="panel-search" type="search" placeholder={searchPlaceholder} className="h-10 pl-9" />
+              <Input id="panel-search" name="q" type="search" enterKeyHint="search" placeholder={searchPlaceholder} className="h-10 pl-9" />
             </form>
 
             <div className="ml-auto flex items-center gap-1">

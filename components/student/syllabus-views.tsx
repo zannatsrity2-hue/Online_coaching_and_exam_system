@@ -62,7 +62,7 @@ export function SubjectsView() {
             <EmptyState title="এই স্তরের বিষয় শীঘ্রই যোগ হবে" />
           </div>
         ) : (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {subjects.data.map((s) => {
               const p = accuracyOf(s.id)
               return (
@@ -240,7 +240,7 @@ export function ChapterDetailView() {
           {TEST_KINDS.map((t, i) => {
             const starting = start.isPending && start.variables?.kind === t.kind
             return (
-              <li key={t.kind} className={cn("card-brand flex flex-col gap-3 p-5", i === 0 && "shadow-[0_1px_0_rgb(0_0_0/0.06),inset_0_0_0_2px_var(--color-peach)]")}>
+              <li key={t.kind} className={cn("card-brand flex flex-col gap-3 p-5", i === 0 && "shadow-card-hot")}>
                 <p className="font-heading text-xs font-semibold text-orange-text">{t.meta}</p>
                 <h3 className="text-h3">{t.title}</h3>
                 <p className="text-[15px] text-ink-2">{t.text}</p>

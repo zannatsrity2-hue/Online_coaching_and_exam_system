@@ -8,7 +8,7 @@ import { Countdown, Ruler, SegTabs, useNow } from "@/components/brand"
 import { Button } from "@/components/ui/button"
 import { siteConfig, type HeroExam } from "@/config/site"
 import { bnMonth, splitCountdown, toBnDigits } from "@/lib/bn"
-import { hasWebGL } from "./scene"
+import { hasWebGL } from "./webgl"
 
 /** 2D digits: shown first, while three.js loads, and permanently when WebGL is missing or motion is reduced. */
 function Fallback({ target, label }: { target: string; label: string }) {

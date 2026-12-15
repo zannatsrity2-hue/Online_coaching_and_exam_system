@@ -27,7 +27,7 @@ export function ColorTokens() {
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
       {swatches.map((s) => (
         <li key={s.name} className="card-brand overflow-hidden">
-          <div className={`h-16 ${s.cls} shadow-[inset_0_-1px_0_rgb(0_0_0/0.08)]`} />
+          <div className={`h-16 ${s.cls} shadow-swatch`} />
           <div className="space-y-0.5 p-3">
             <p className="num text-sm font-semibold">{s.name}</p>
             <p className="num text-xs text-ink-2 uppercase">{s.hex}</p>

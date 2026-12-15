@@ -29,7 +29,7 @@ import type { Level } from "@/types/syllabus"
 
 export function LogoDemo() {
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <div className="card-brand flex items-center justify-center gap-6 p-8">
         <Logo href={null} />
         <Logo href={null} size="sm" />
@@ -141,7 +141,7 @@ export function RulerDemo() {
           aria-label="সামগ্রিক নির্ভুলতা"
         />
       </div>
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <div className="card-brand space-y-3 p-5">
           <p className="font-heading font-semibold">ছোট সাইজ (কার্ডের ভিতরে)</p>
           <Ruler size="sm" value={0.42} majors={6} minorPerGap={1} label={bnPercent(0.42)} aria-label="অধ্যায়ের নির্ভুলতা" />
@@ -196,7 +196,7 @@ export function FlipDemo() {
         <p className="font-heading font-semibold">লাইভ কাউন্টডাউন (md)</p>
         <Countdown target={siteConfig.heroExams[0].date} srPrefix="SSC ২০২৭ শুরু হতে বাকি" />
       </div>
-      <div className="grid gap-6 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
         <div className="card-brand space-y-3 p-5">
           <p className="font-heading font-semibold">পরীক্ষার টাইমার (sm, টোন বদলায়)</p>
           <ExamTimerDemo />
@@ -261,7 +261,7 @@ export function GearDemo() {
 export function StateDemos() {
   return (
     <div className="space-y-6">
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <div className="card-brand">
           <EmptyState
             compact
@@ -275,7 +275,7 @@ export function StateDemos() {
         </div>
       </div>
       <StatRowSkeleton />
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <CardSkeleton />
         <ListSkeleton rows={3} />
       </div>
@@ -316,7 +316,7 @@ export function DataDemo() {
           <EmptyState compact title="কোনো বিষয় নেই" />
         </div>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {q.data.map((s) => (
             <li key={s.id} className="card-brand card-hover p-5">
               <p className="font-heading text-lg font-bold">{s.name}</p>

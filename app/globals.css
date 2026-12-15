@@ -46,6 +46,13 @@
   /* Depth */
   --shadow-card: 0 1px 0 rgb(0 0 0 / 0.06), inset 0 0 0 1px rgb(0 0 0 / 0.08);
   --shadow-card-hover: 0 6px 16px rgb(17 18 20 / 0.08), inset 0 0 0 1px var(--color-peach);
+  /* A card that needs attention (pending reports, current question, recommended test). */
+  --shadow-card-hot: 0 1px 0 rgb(0 0 0 / 0.06), inset 0 0 0 2px var(--color-peach);
+  /* The pinned "your rank" row on the leaderboard. */
+  --shadow-pinned: 0 8px 24px rgb(17 18 20 / 0.12), inset 0 0 0 1px var(--color-peach);
+  /* Dark flip-digit tiles and swatches. */
+  --shadow-tile: 0 2px 0 rgb(0 0 0 / 0.25);
+  --shadow-swatch: inset 0 -1px 0 rgb(0 0 0 / 0.08);
 
   /* Layout */
   --container-site: 1240px;
