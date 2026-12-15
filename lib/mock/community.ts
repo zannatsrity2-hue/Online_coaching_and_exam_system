@@ -3,6 +3,7 @@ import type { Notification } from "@/types/notification"
 import type { ChatRoom, Message } from "@/types/chat"
 import type { Doubt } from "@/types/doubt"
 import type { Video } from "@/types/video"
+import type { Notice } from "@/types/admin"
 import { demoUsers, placeholderStudents } from "./users"
 import { ago, DAY, HOUR, MIN } from "./time"
 
@@ -70,6 +71,12 @@ export function buildMessages(): Message[] {
     { id: "m-1", roomId: "r-ssc27-a", senderId: demoUsers.teacher.id, senderName: demoUsers.teacher.name, senderRole: "teacher", text: "নমুনা বার্তা: আগামীকালের লাইভ পরীক্ষার সিলেবাস অধ্যায় ১ ও ২।", createdAt: ago(3 * HOUR) },
     { id: "m-2", roomId: "r-ssc27-a", senderId: "u-s-2", senderName: "শিক্ষার্থী ০১", senderRole: "student", text: "নমুনা বার্তা: ধন্যবাদ।", createdAt: ago(2 * HOUR) },
     { id: "m-3", roomId: "r-ssc27-a", senderId: "u-s-4", senderName: "শিক্ষার্থী ০৩", senderRole: "student", text: "নমুনা বার্তা: গতির সমীকরণ থেকে কয়টা প্রশ্ন আসবে?", createdAt: ago(40 * MIN) },
+    // Sample reported messages for admin chat moderation (Phase 5).
+    { id: "m-4", roomId: "r-ssc27-a", senderId: "u-s-6", senderName: "শিক্ষার্থী ০৫", senderRole: "student", text: "নমুনা রিপোর্ট করা বার্তা: পড়ার বিষয়ের বাইরে একটা লিংক।", createdAt: ago(25 * MIN), reported: true },
+    { id: "m-5", roomId: "r-hsc27-a", senderId: "u-t-2", senderName: "শিক্ষক ০২", senderRole: "teacher", text: "নমুনা বার্তা: রসায়নের ক্লাস কাল সকাল ১০টায়।", createdAt: ago(5 * HOUR) },
+    { id: "m-6", roomId: "r-hsc27-a", senderId: "u-s-3", senderName: "শিক্ষার্থী ০২", senderRole: "student", text: "নমুনা বার্তা: ঠিক আছে স্যার।", createdAt: ago(4 * HOUR) },
+    { id: "m-7", roomId: "r-hsc27-a", senderId: "u-s-5", senderName: "শিক্ষার্থী ০৪", senderRole: "student", text: "নমুনা রিপোর্ট করা বার্তা: অন্য শিক্ষার্থীকে নিয়ে অভদ্র মন্তব্য।", createdAt: ago(3 * HOUR), reported: true },
+    { id: "m-8", roomId: "r-hsc27-a", senderId: "u-s-7", senderName: "শিক্ষার্থী ০৬", senderRole: "student", text: "নমুনা বার্তা: এভাবে বলো না।", createdAt: ago(2 * HOUR + 50 * MIN) },
   ]
 }
 
@@ -105,3 +112,17 @@ export const videos: Video[] = [
   { id: "v-2", title: "গতি — নমুনা ক্লাস", youtubeId: "", subjectId: "ssc-phy", chapterId: "ssc-phy-2", batchIds: ["b-ssc27-a"], teacherId: demoUsers.teacher.id, teacherName: demoUsers.teacher.name, notes: "নমুনা নোট।", durationSec: 55 * 60, watched: false, createdAt: ago(6 * DAY) },
   { id: "v-3", title: "বল — নমুনা ক্লাস", youtubeId: "", subjectId: "ssc-phy", chapterId: "ssc-phy-3", batchIds: ["b-ssc27-a"], teacherId: demoUsers.teacher.id, teacherName: demoUsers.teacher.name, notes: "নমুনা নোট।", durationSec: 48 * 60, watched: false, createdAt: ago(2 * DAY) },
 ]
+
+/** Sample notices already sent by the admin (Phase 5). */
+export function buildNotices(): Notice[] {
+  return [
+    {
+      id: "notice-1", title: "নমুনা নোটিশ: শীতকালীন ছুটি", body: "নমুনা লেখা: ছুটির তারিখ ও ক্লাসের সময়সূচি এখানে বসবে।",
+      audience: { kind: "all" }, sendAt: ago(2 * DAY), authorId: demoUsers.admin.id, authorName: demoUsers.admin.name, authorRole: "admin", createdAt: ago(2 * DAY),
+    },
+    {
+      id: "notice-2", title: "নমুনা নোটিশ: মডেল টেস্টের রেজিস্ট্রেশন", body: "নমুনা লেখা: SSC ব্যাচের মডেল টেস্টে অংশ নিতে লাইভ পরীক্ষা পেজ থেকে রেজিস্টার করো।",
+      audience: { kind: "batches", batchIds: ["b-ssc27-a"] }, sendAt: ago(6 * HOUR), authorId: demoUsers.teacher.id, authorName: demoUsers.teacher.name, authorRole: "teacher", createdAt: ago(6 * HOUR),
+    },
+  ]
+}

@@ -7,6 +7,8 @@ export type ChatRoom = {
   unread: number
   /** True while a live exam for this batch is running. */
   locked: boolean
+  /** Set while a moderator has muted the current user (ISO time the mute ends). */
+  mutedUntil?: string
   lastMessageAt?: string
 }
 

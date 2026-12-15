@@ -22,6 +22,22 @@ import type { CreateDoubtInput, Doubt, DoubtWithContext } from "@/types/doubt"
 import { parseYoutubeId, type Video, type VideoInput } from "@/types/video"
 import type { ContactInput, PublicContent } from "@/types/site"
 import type { Mistake, ProgressReport } from "@/types/progress"
+import type {
+  AdminDashboard,
+  AdminReports,
+  AdminUser,
+  BatchInput,
+  BatchWithPeople,
+  ModerationAction,
+  ModerationItem,
+  ModerationLogEntry,
+  Notice,
+  NoticeInput,
+  ReportRange,
+  SiteSettings,
+  SyllabusEdit,
+  UserInput,
+} from "@/types/admin"
 
 export const USE_MOCK = siteConfig.features.useMock
 const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/$/, "")
@@ -485,7 +501,11 @@ export const api = {
       USE_MOCK
         ? mock(async () => {
             const m = await mockDb()
-            return authStore.get()?.user.role === "teacher" ? m.db.teacherNotifications : m.db.notifications
+            const me = authStore.get()?.user ?? notFound("ব্যবহারকারী")
+            const own = me.role === "teacher" ? m.db.teacherNotifications : m.db.notifications
+            // Sent notices for the user's batches join the feed. Fresh user record, so admin enrollment changes count.
+            const fresh = m.db.users.find((u) => u.id === me.id) ?? me
+            return [...own, ...m.noticeNotifications(m.db, fresh)].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
           })
         : request<Notification[]>("/notifications/"),
 
@@ -495,6 +515,7 @@ export const api = {
             const m = await mockDb()
             const list = authStore.get()?.user.role === "teacher" ? m.db.teacherNotifications : m.db.notifications
             list.forEach((n) => (n.read = true))
+            m.db.notices.forEach((n) => !m.db.readNoticeIds.includes(n.id) && m.db.readNoticeIds.push(n.id))
             m.persist()
             return { ok: true }
           })
@@ -506,6 +527,7 @@ export const api = {
             const m = await mockDb()
             const n = [...m.db.notifications, ...m.db.teacherNotifications].find((x) => x.id === id)
             if (n) n.read = true
+            if (id.startsWith("notice-") && !m.db.readNoticeIds.includes(id)) m.db.readNoticeIds.push(id)
             m.persist()
             return { ok: true }
           })
@@ -519,10 +541,13 @@ export const api = {
         ? mock(async () => {
             const m = await mockDb()
             const me = authStore.get()?.user ?? notFound("ব্যবহারকারী")
+            const muted = m.db.users.find((u) => u.id === me.id)?.mutedUntil
+            const mutedUntil = muted && new Date(muted).getTime() > Date.now() ? muted : undefined
             return m.db.chatRooms
               .filter((r) => me.batchIds.includes(r.batchId))
               .map((r) => ({
                 ...r,
+                mutedUntil,
                 locked: m.db.exams.some((e) => e.type === "live" && e.batchId === r.batchId && m.examStatus(e) === "live"),
                 lastMessageAt: m.db.messages.filter((x) => x.roomId === r.id).at(-1)?.createdAt,
               }))
@@ -541,6 +566,8 @@ export const api = {
             const me = authStore.get()?.user ?? notFound("ব্যবহারকারী")
             const room = (await api.chat.rooms()).find((r) => r.id === roomId)
             if (room?.locked) throw new ApiError("লাইভ পরীক্ষা চলছে — চ্যাট বন্ধ।", 423)
+            const mutedUntil = m.db.users.find((u) => u.id === me.id)?.mutedUntil
+            if (mutedUntil && new Date(mutedUntil).getTime() > Date.now()) throw new ApiError("মডারেটর তোমাকে কিছু সময়ের জন্য চ্যাটে মিউট করেছে।", 403)
             const msg: Message = {
               id: `m-${Date.now()}`,
               roomId,
@@ -1004,6 +1031,167 @@ export const api = {
           })
         : request<{ ok: boolean }>(`/teacher/videos/${id}/`, { method: "DELETE" }),
   },
+
+  /** Notices (page 39): admins send to everyone or any batch; teachers only to their own batches. */
+  notices: {
+    list: () =>
+      USE_MOCK
+        ? mock(async () => {
+            const m = await mockDb()
+            const me = authStore.get()?.user ?? notFound("ব্যবহারকারী")
+            const list = me.role === "admin" ? m.db.notices : m.db.notices.filter((n) => n.authorId === me.id || m.noticeReaches(n, me))
+            return [...list].sort((a, b) => b.sendAt.localeCompare(a.sendAt))
+          })
+        : request<Notice[]>("/notices/"),
+
+    create: (input: NoticeInput) =>
+      USE_MOCK
+        ? mock(async () => {
+            const m = await mockDb()
+            const me = authStore.get()?.user ?? notFound("ব্যবহারকারী")
+            if (me.role === "student") throw new ApiError("এই কাজের অনুমতি নেই।", 403)
+            if (me.role === "teacher" && (input.audience.kind === "all" || input.audience.batchIds.some((b) => !me.batchIds.includes(b))))
+              throw new ApiError("শুধু নিজের ব্যাচে নোটিশ পাঠানো যায়।", 403)
+            const now = new Date().toISOString()
+            const n: Notice = {
+              id: `notice-${Date.now()}`,
+              title: input.title,
+              body: input.body,
+              audience: input.audience,
+              sendAt: input.sendAt && input.sendAt > now ? input.sendAt : now,
+              authorId: me.id,
+              authorName: me.name,
+              authorRole: me.role,
+              createdAt: now,
+            }
+            m.db.notices.push(n)
+            m.persist()
+            return n
+          })
+        : request<Notice>("/notices/", { method: "POST", body: input }),
+
+    remove: (id: string) =>
+      USE_MOCK
+        ? mock(async () => {
+            const m = await mockDb()
+            const me = authStore.get()?.user ?? notFound("ব্যবহারকারী")
+            const n = m.db.notices.find((x) => x.id === id) ?? notFound("নোটিশ")
+            if (me.role !== "admin" && n.authorId !== me.id) throw new ApiError("শুধু নিজের নোটিশ মুছে ফেলা যায়।", 403)
+            m.db.notices.splice(m.db.notices.indexOf(n), 1)
+            m.persist()
+            return { ok: true }
+          })
+        : request<{ ok: boolean }>(`/notices/${id}/`, { method: "DELETE" }),
+  },
+
+  /** Admin panel (pages 35–42). */
+  admin: {
+    dashboard: () => (USE_MOCK ? mock(async () => { const m = await mockDb(); return m.adminDashboard(m.db) }) : request<AdminDashboard>("/admin/dashboard/")),
+
+    users: () =>
+      USE_MOCK
+        ? mock(async (): Promise<AdminUser[]> => {
+            const m = await mockDb()
+            return m.db.users
+              .filter((u) => u.role !== "admin")
+              .map((u) => ({ ...u, batchNames: m.db.batches.filter((b) => u.batchIds.includes(b.id)).map((b) => b.name) }))
+          })
+        : request<AdminUser[]>("/admin/users/"),
+
+    saveUser: (input: UserInput, id?: string) =>
+      USE_MOCK
+        ? mock(() => mutate((m) => m.saveUser(m.db, input, id)))
+        : request<User>(id ? `/admin/users/${id}/` : "/admin/users/", { method: id ? "PATCH" : "POST", body: input }),
+
+    setBlocked: (id: string, blocked: boolean) =>
+      USE_MOCK
+        ? mock(() => mutate((m) => m.setBlocked(m.db, id, blocked)))
+        : request<User>(`/admin/users/${id}/`, { method: "PATCH", body: { blocked } }),
+
+    /** Sends the user a password-reset SMS. Mock: nothing is sent. */
+    resetPassword: (id: string) =>
+      USE_MOCK ? mock(() => ({ ok: true, id })) : request<{ ok: boolean }>(`/admin/users/${id}/reset-password/`, { method: "POST" }),
+
+    batches: () =>
+      USE_MOCK
+        ? mock(async (): Promise<BatchWithPeople[]> => {
+            const m = await mockDb()
+            return m.db.batches.map((b) => ({ ...b, teacherNames: m.db.users.filter((u) => b.teacherIds.includes(u.id)).map((u) => u.name) }))
+          })
+        : request<BatchWithPeople[]>("/admin/batches/"),
+
+    saveBatch: (input: BatchInput, id?: string) =>
+      USE_MOCK
+        ? mock(() => mutate((m) => m.saveBatch(m.db, input, id)))
+        : request<Batch>(id ? `/admin/batches/${id}/` : "/admin/batches/", { method: id ? "PATCH" : "POST", body: input }),
+
+    deleteBatch: (id: string) =>
+      USE_MOCK
+        ? mock(() => mutate((m) => (m.deleteBatch(m.db, id), { ok: true })))
+        : request<{ ok: boolean }>(`/admin/batches/${id}/`, { method: "DELETE" }),
+
+    setEnrollment: (batchId: string, teacherIds: string[], studentIds: string[]) =>
+      USE_MOCK
+        ? mock(() => mutate((m) => m.setEnrollment(m.db, batchId, teacherIds, studentIds)))
+        : request<Batch>(`/admin/batches/${batchId}/enrollment/`, { method: "PUT", body: { teacherIds, studentIds } }),
+
+    editSyllabus: (edit: SyllabusEdit) =>
+      USE_MOCK
+        ? mock(() => mutate((m) => (m.editSyllabus(m.db, edit), { ok: true })))
+        : request<{ ok: boolean }>("/admin/syllabus/", { method: "POST", body: edit }),
+
+    reports: (range: ReportRange) =>
+      USE_MOCK ? mock(async () => { const m = await mockDb(); return m.adminReports(m.db, range) }) : request<AdminReports>("/admin/reports/", { query: range }),
+
+    moderation: () =>
+      USE_MOCK
+        ? mock(async () => {
+            const m = await mockDb()
+            return { items: m.moderationQueue(m.db), log: m.db.modLog }
+          })
+        : request<{ items: ModerationItem[]; log: ModerationLogEntry[] }>("/admin/moderation/"),
+
+    moderate: (messageId: string, action: ModerationAction, muteHours?: number) =>
+      USE_MOCK
+        ? mock(() => mutate((m) => (m.moderate(m.db, messageId, action, muteHours), { ok: true })))
+        : request<{ ok: boolean }>(`/admin/moderation/${messageId}/`, { method: "POST", body: { action, muteHours } }),
+
+    settings: () => (USE_MOCK ? mock(async () => (await mockDb()).db.settings) : request<SiteSettings>("/admin/settings/")),
+
+    saveSettings: (s: SiteSettings) =>
+      USE_MOCK
+        ? mock(() =>
+            mutate((m) => {
+              m.db.settings = { ...s, updatedAt: new Date().toISOString() }
+              return m.db.settings
+            })
+          )
+        : request<SiteSettings>("/admin/settings/", { method: "PUT", body: s }),
+
+    resetSettings: () =>
+      USE_MOCK
+        ? mock(() =>
+            mutate((m) => {
+              m.db.settings = m.defaultSettings()
+              return m.db.settings
+            })
+          )
+        : request<SiteSettings>("/admin/settings/reset/", { method: "POST" }),
+  },
+}
+
+/** Run a mock mutation as the admin, turn rule errors into ApiError, and save. */
+async function mutate<T>(fn: (m: MockModule) => T): Promise<T> {
+  const m = await mockDb()
+  if (authStore.get()?.user.role !== "admin") throw new ApiError("এই কাজের অনুমতি নেই।", 403)
+  try {
+    const out = fn(m)
+    m.persist()
+    return out
+  } catch (e) {
+    if (e instanceof m.MockRuleError) throw new ApiError(e.message, 400)
+    throw e
+  }
 }
 
 /** Exams of the teacher's batches (and ones they created), with live participant counts. */

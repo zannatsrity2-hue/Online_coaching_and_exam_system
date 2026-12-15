@@ -4,7 +4,7 @@ import { AdminShell } from "@/components/layout/panel-shells"
 
 export const metadata: Metadata = { robots: { index: false } }
 
-// TODO(phase 5): /admin/notices must also allow teachers (for their own batches).
+// Teachers send notices from /teacher/notices (same page, their own batches only).
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
     <AdminShell>

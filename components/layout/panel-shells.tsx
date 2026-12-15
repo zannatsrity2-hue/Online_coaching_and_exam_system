@@ -24,7 +24,7 @@ const teacherNav: SideNavItem[] = [
   { href: "/teacher/doubts", label: "সন্দেহ", icon: MessageCircleQuestion },
   { href: "/teacher/videos", label: "ভিডিও ক্লাস", icon: Video },
   { href: "/teacher/chat", label: "ব্যাচ চ্যাট", icon: MessagesSquare },
-  { href: "/admin/notices", label: "নোটিশ", icon: Megaphone },
+  { href: "/teacher/notices", label: "নোটিশ", icon: Megaphone },
 ]
 
 const adminNav: SideNavItem[] = [

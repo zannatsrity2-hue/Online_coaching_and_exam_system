@@ -21,22 +21,11 @@ import { PageHeader } from "@/components/layout/page-header"
 import { DifficultyBadge, useSyllabusTree } from "./question-bank"
 import { api, ApiError } from "@/lib/api"
 import { qk } from "@/lib/query-keys"
-import { formatBnDateTime, formatBnDuration, toBnDigits } from "@/lib/bn"
+import { formatBnDateTime, formatBnDuration, toBnDigits, fromDhakaInput, toDhakaInput } from "@/lib/bn"
 import { cn } from "@/lib/utils"
 import type { Exam } from "@/types/exam"
 import type { ExamInput } from "@/types/teacher"
 
-/* Times are entered as Bangladesh local time, whatever the device timezone. */
-const toLocalInput = (iso?: string) => {
-  if (!iso) return ""
-  const p = Object.fromEntries(
-    new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })
-      .formatToParts(new Date(iso))
-      .map((x) => [x.type, x.value])
-  )
-  return `${p.year}-${p.month}-${p.day}T${p.hour === "24" ? "00" : p.hour}:${p.minute}`
-}
-const fromLocalInput = (v: string) => new Date(`${v}:00+06:00`).toISOString()
 
 /** Fisher–Yates shuffle (used only from click handlers). */
 function shuffled<T>(list: T[]): T[] {
@@ -72,7 +61,7 @@ const schema = z
   .refine((v) => v.type !== "live" || !!v.end, { path: ["end"], message: "শেষের সময় দাও", ...always })
   .refine((v) => v.type !== "live" || !v.start || !v.end || v.end > v.start, { path: ["end"], message: "শেষের সময় শুরুর পরে হতে হবে", ...always })
   .refine(
-    (v) => v.type !== "live" || !v.start || !v.end || (new Date(fromLocalInput(v.end)).getTime() - new Date(fromLocalInput(v.start)).getTime()) / 60_000 >= Number(v.durationMin),
+    (v) => v.type !== "live" || !v.start || !v.end || (new Date(fromDhakaInput(v.end)).getTime() - new Date(fromDhakaInput(v.start)).getTime()) / 60_000 >= Number(v.durationMin),
     { path: ["durationMin"], message: "পরীক্ষার সময় খোলা থাকার সময়ের চেয়ে বেশি", ...always }
   )
 
@@ -95,8 +84,8 @@ function defaults(e?: Exam): FormIn {
     batchId: e?.batchId ?? "",
     questionIds: e?.questionIds ?? [],
     durationMin: String(Math.round((e?.durationSec ?? 1200) / 60)),
-    start: toLocalInput(e?.start),
-    end: toLocalInput(e?.end),
+    start: toDhakaInput(e?.start),
+    end: toDhakaInput(e?.end),
     marksPerQuestion: String(e?.settings.marksPerQuestion ?? 1),
     negativeMarking: (String(e?.settings.negativeMarking ?? 0.25) as FormIn["negativeMarking"]) ?? "0.25",
     shuffleQuestions: e?.settings.shuffleQuestions ?? true,
@@ -116,8 +105,8 @@ function toInput(v: FormIn, state: ExamInput["state"]): ExamInput {
     batchId: v.batchId || undefined,
     questionIds: v.questionIds,
     durationSec: Number(v.durationMin) * 60,
-    start: live && v.start ? fromLocalInput(v.start) : undefined,
-    end: live && v.end ? fromLocalInput(v.end) : undefined,
+    start: live && v.start ? fromDhakaInput(v.start) : undefined,
+    end: live && v.end ? fromDhakaInput(v.end) : undefined,
     settings: {
       marksPerQuestion: Number(v.marksPerQuestion),
       negativeMarking: Number(v.negativeMarking),
@@ -564,7 +553,7 @@ function ExamEditor({ initial }: { initial?: Exam }) {
                 { k: "প্রশ্ন", val: `${toBnDigits(v.questionIds.length)}টি · পূর্ণমান ${toBnDigits(v.questionIds.length * Number(v.marksPerQuestion || 0))}`, s: 1 },
                 { k: "সময়", val: formatBnDuration(Number(v.durationMin || 0) * 60), s: 2 },
                 ...(v.type === "live"
-                  ? [{ k: "খোলা থাকবে", val: v.start && v.end ? `${formatBnDateTime(fromLocalInput(v.start))} — ${formatBnDateTime(fromLocalInput(v.end))}` : "—", s: 2 }]
+                  ? [{ k: "খোলা থাকবে", val: v.start && v.end ? `${formatBnDateTime(fromDhakaInput(v.start))} — ${formatBnDateTime(fromDhakaInput(v.end))}` : "—", s: 2 }]
                   : []),
                 { k: "নেগেটিভ", val: v.negativeMarking === "0" ? "নেই" : `প্রতি ভুলে ${toBnDigits(v.negativeMarking)}`, s: 2 },
               ].map((row) => (

@@ -10,8 +10,11 @@ import type { Question } from "@/types/question"
 import type { Video } from "@/types/video"
 import type { Doubt } from "@/types/doubt"
 import type { Message } from "@/types/chat"
-import type { NotificationPrefs, User } from "@/types/user"
-import { batches, demoUsers, placeholderStudents } from "./users"
+import type { Batch, NotificationPrefs, User } from "@/types/user"
+import type { Chapter, Subject, Topic } from "@/types/syllabus"
+import type { ModerationLogEntry, Notice, SiteSettings } from "@/types/admin"
+import { siteConfig } from "@/config/site"
+import { batches, demoUsers, placeholderStudents, placeholderTeachers } from "./users"
 import { chapters, subjects, topics } from "./syllabus"
 import { questions } from "./questions"
 import { buildAttempts, buildExams, CHAPTER_TESTS, chapterTestId, examStatus, mistakesExamId, questionsForExam, resolveExam } from "./exams"
@@ -19,6 +22,7 @@ import {
   buildDoubts,
   buildLeaderboard,
   buildMessages,
+  buildNotices,
   buildNotifications,
   buildTeacherNotifications,
   chatRooms,
@@ -48,6 +52,14 @@ type Saved = {
   examOverrides: Record<string, Partial<Exam>>
   deletedExams: string[]
   videos: Video[]
+  /** Admin edits (Phase 5). */
+  newUsers: User[]
+  batches: Batch[]
+  syllabus: { subjects: Subject[]; chapters: Chapter[]; topics: Topic[] }
+  notices: Notice[]
+  deletedMessages: string[]
+  modLog: ModerationLogEntry[]
+  settings: SiteSettings
 }
 
 function load(): Partial<Saved> {
@@ -57,6 +69,27 @@ function load(): Partial<Saved> {
   } catch {
     return {}
   }
+}
+
+/** Site settings as shipped: config/site.ts plus the home-page content. */
+export function defaultSettings(): SiteSettings {
+  return {
+    brandName: siteConfig.name,
+    heroExams: siteConfig.heroExams.map((e) => ({ ...e })),
+    heroDatesNote: siteConfig.heroDatesNote,
+    stats: publicContent.stats,
+    teachers: publicContent.teachers,
+    testimonials: publicContent.testimonials,
+    faq: publicContent.faq,
+    contact: { ...siteConfig.contact },
+    social: { ...siteConfig.social },
+    leaderboard: { minAnswered: 10, topCount: 10, includePractice: true },
+  }
+}
+
+/** Replace a shared seed array's contents in place, so modules holding a reference see the edit. */
+function replaceAll<T>(target: T[], next: T[] | undefined) {
+  if (next) target.splice(0, target.length, ...next)
 }
 
 export const DEFAULT_PREFS: NotificationPrefs = { examReminders: true, results: true, doubtReplies: true, notices: true }
@@ -70,10 +103,21 @@ function createDb() {
   const userEdits = saved.users ?? {}
   // The question bank is one shared array (exams.ts reads it too), so teacher edits are applied in place.
   if (saved.questions?.length) questions.splice(0, questions.length, ...saved.questions)
+  // Same for the syllabus and batches, which admins can edit.
+  replaceAll(subjects, saved.syllabus?.subjects)
+  replaceAll(chapters, saved.syllabus?.chapters)
+  replaceAll(topics, saved.syllabus?.topics)
+  replaceAll(batches, saved.batches)
+  const deletedMessages = saved.deletedMessages ?? []
+  const seedMessages = buildMessages()
+  // Seed messages added in later phases appear even when older messages were saved.
+  const messages = saved.messages
+    ? [...saved.messages, ...seedMessages.filter((m) => !deletedMessages.includes(m.id) && !saved.messages?.some((x) => x.id === m.id))].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    : seedMessages
   const examOverrides = saved.examOverrides ?? {}
   const deletedExams = saved.deletedExams ?? []
   return {
-    users: [...Object.values(demoUsers), ...placeholderStudents].map((u) => ({ ...u, ...userEdits[u.id] })),
+    users: [...Object.values(demoUsers), ...placeholderTeachers, ...placeholderStudents, ...(saved.newUsers ?? [])].map((u) => ({ ...u, ...userEdits[u.id] })),
     batches,
     subjects,
     chapters,
@@ -90,13 +134,19 @@ function createDb() {
     notifications: buildNotifications().map(markRead),
     teacherNotifications: buildTeacherNotifications().map(markRead),
     chatRooms,
-    messages: (saved.messages ?? buildMessages()).map((m) => (reported.has(m.id) ? { ...m, reported: true } : m)),
+    messages: messages.map((m) => (reported.has(m.id) ? { ...m, reported: true } : m)),
     doubts: saved.doubts ?? buildDoubts(),
     videos: saved.videos ?? videos.map((v) => (watched ? { ...v, watched: watched.includes(v.id) } : v)),
     learned: saved.learned ?? [],
     prefs: saved.prefs ?? {},
     userEdits,
     publicContent,
+    notices: saved.notices ?? buildNotices(),
+    /** Read state of notice notifications (ids "notice-…"). */
+    readNoticeIds: [...read].filter((id) => id.startsWith("notice-")),
+    deletedMessages,
+    modLog: saved.modLog ?? [],
+    settings: saved.settings ?? defaultSettings(),
   }
 }
 
@@ -109,7 +159,7 @@ export function persist() {
     attempts: db.attempts.filter((a) => !isClassAttempt(a)),
     doubts: db.doubts,
     registrations: db.registrations,
-    readNotifications: [...db.notifications, ...db.teacherNotifications].filter((n) => n.read).map((n) => n.id),
+    readNotifications: [...[...db.notifications, ...db.teacherNotifications].filter((n) => n.read).map((n) => n.id), ...db.readNoticeIds],
     messages: db.messages,
     reportedMessages: db.messages.filter((m) => m.reported).map((m) => m.id),
     learned: db.learned,
@@ -121,6 +171,13 @@ export function persist() {
     examOverrides: db.examOverrides,
     deletedExams: db.deletedExams,
     videos: db.videos,
+    newUsers: db.users.filter((u) => u.id.startsWith("u-new-")),
+    batches: db.batches,
+    syllabus: { subjects: db.subjects, chapters: db.chapters, topics: db.topics },
+    notices: db.notices,
+    deletedMessages: db.deletedMessages,
+    modLog: db.modLog,
+    settings: db.settings,
   }
   try {
     window.localStorage.setItem(KEY, JSON.stringify(data))
@@ -146,3 +203,4 @@ export function progressFor(userId: string) {
 export const mistakesFor = (userId: string) => computeMistakes(db, userId, db.learned)
 
 export { buildLeaderboard, CHAPTER_TESTS, chapterTestId, demoUsers, examStatus, mistakesExamId, questionsForExam }
+export * from "./admin"

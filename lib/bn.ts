@@ -127,3 +127,17 @@ export function formatBnDayLabel(dayKey: string, now: number = Date.now()): stri
   if (dayKey === dhakaDayKey(now - 86_400_000)) return "গতকাল"
   return formatBnDate(`${dayKey}T12:00:00+06:00`, { weekday: true })
 }
+
+/** ISO time → value for an <input type="datetime-local">, in Bangladesh time whatever the device timezone. */
+export function toDhakaInput(iso?: string): string {
+  if (!iso) return ""
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })
+      .formatToParts(new Date(iso))
+      .map((x) => [x.type, x.value])
+  )
+  return `${p.year}-${p.month}-${p.day}T${p.hour === "24" ? "00" : p.hour}:${p.minute}`
+}
+
+/** A datetime-local value read as Bangladesh time → ISO. */
+export const fromDhakaInput = (v: string): string => new Date(`${v}:00+06:00`).toISOString()

@@ -3,7 +3,7 @@
 import * as React from "react"
 import { useQuery } from "@tanstack/react-query"
 import { toast } from "sonner"
-import { ChevronLeft, Flag, ImagePlus, Lock, MoreVertical, Send, Smile, X } from "lucide-react"
+import { BellOff, ChevronLeft, Flag, ImagePlus, Lock, MoreVertical, Send, Smile, X } from "lucide-react"
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/brand"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
@@ -12,7 +12,7 @@ import { useAuth } from "@/components/providers"
 import { useChatRoom } from "./use-chat-room"
 import { api } from "@/lib/api"
 import { qk } from "@/lib/query-keys"
-import { formatBnRelative, formatBnTime, toBnDigits } from "@/lib/bn"
+import { formatBnDateTime, formatBnRelative, formatBnTime, toBnDigits } from "@/lib/bn"
 import { cn } from "@/lib/utils"
 import type { ChatRoom, Message } from "@/types/chat"
 
@@ -221,6 +221,12 @@ function RoomPane({ room, onBack }: { room: ChatRoom; onBack: () => void }) {
           লাইভ পরীক্ষা চলছে — চ্যাট বন্ধ
         </p>
       )}
+      {room.mutedUntil && (
+        <p role="status" className="flex items-center gap-2 bg-warn-tint px-4 py-2 text-sm font-semibold text-warn">
+          <BellOff aria-hidden="true" className="size-4 shrink-0" />
+          মডারেটর তোমাকে {formatBnDateTime(room.mutedUntil)} পর্যন্ত মিউট করেছে। এই সময় বার্তা পাঠানো যাবে না।
+        </p>
+      )}
       <div className="min-h-0 flex-1 bg-al-0">
         {isPending ? (
           <div className="p-4">
@@ -238,7 +244,7 @@ function RoomPane({ room, onBack }: { room: ChatRoom; onBack: () => void }) {
           </ol>
         )}
       </div>
-      <Composer disabled={room.locked} onSend={(input) => send.mutate(input)} />
+      <Composer disabled={room.locked || !!room.mutedUntil} onSend={(input) => send.mutate(input)} />
     </section>
   )
 }

@@ -51,6 +51,12 @@ export const placeholderStudents: User[] = Array.from({ length: 30 }, (_, i) => 
   createdAt: "2026-03-01T10:00:00+06:00",
 }))
 
+/** Two more placeholder teachers so the admin can assign teachers to batches. */
+export const placeholderTeachers: User[] = [
+  { id: "u-t-2", name: "শিক্ষক ০২", role: "teacher", phone: "01XXXXXXXXX", institution: "প্রতিষ্ঠানের নাম", batchIds: ["b-hsc27-a"], subjectIds: ["hsc-chem1"], showOnLeaderboard: false, createdAt: "2026-02-01T10:00:00+06:00" },
+  { id: "u-t-3", name: "শিক্ষক ০৩", role: "teacher", phone: "01XXXXXXXXX", institution: "প্রতিষ্ঠানের নাম", batchIds: [], subjectIds: ["ssc-hmath", "ssc-math"], showOnLeaderboard: false, createdAt: "2026-02-15T10:00:00+06:00" },
+]
+
 export const batches: Batch[] = [
   {
     id: "b-ssc27-a",
@@ -66,7 +72,7 @@ export const batches: Batch[] = [
     name: "HSC ২০২৭ — ব্যাচ ক",
     code: "HSC27A",
     level: "hsc",
-    teacherIds: ["u-teacher-1"],
+    teacherIds: ["u-teacher-1", "u-t-2"],
     studentIds: placeholderStudents.filter((s) => s.level === "hsc").map((s) => s.id),
     createdAt: "2026-05-01T10:00:00+06:00",
   },

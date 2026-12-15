@@ -20,6 +20,8 @@ export type User = {
   subjectIds?: string[]
   showOnLeaderboard: boolean
   blocked?: boolean
+  /** Set by chat moderation: the user cannot send chat messages until then (ISO). */
+  mutedUntil?: string
   createdAt: string
 }
 

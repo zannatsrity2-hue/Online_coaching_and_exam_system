@@ -55,6 +55,16 @@ export const qk = {
     doubts: ["teacher", "doubts"] as const,
     videos: ["teacher", "videos"] as const,
   },
+  admin: {
+    all: ["admin"] as const,
+    dashboard: ["admin", "dashboard"] as const,
+    users: ["admin", "users"] as const,
+    batches: ["admin", "batches"] as const,
+    reports: (range: { from: string; to: string }) => ["admin", "reports", range] as const,
+    moderation: ["admin", "moderation"] as const,
+    settings: ["admin", "settings"] as const,
+  },
+  notices: ["notices"] as const,
   myBatches: ["batches", "mine"] as const,
   prefs: ["profile", "prefs"] as const,
   chat: {
