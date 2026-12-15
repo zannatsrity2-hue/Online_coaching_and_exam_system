@@ -343,6 +343,112 @@
   }
 }
 
+/*
+ * "কীভাবে কাজ করে" (components/sections/how-it-works.tsx).
+ * List mode (phones, reduced motion): plain cards; cards below the fold fade up into view.
+ * Wheel mode (md+ with motion allowed, same query as WHEEL_QUERY): a 300vh section with a sticky
+ * full-screen stage; each card sits on a large wheel driven by --tx/--ty/--rot/--op/--blur/--z,
+ * which the component writes on scroll. Unlayered on purpose, so it wins over utility classes.
+ */
+.hiw-progress {
+  display: none;
+}
+.hiw-body {
+  transition:
+    translate 200ms ease,
+    scale 200ms ease,
+    box-shadow 200ms ease,
+    background-color 200ms ease,
+    color 200ms ease;
+}
+.hiw-icon {
+  transition: background-color 200ms ease;
+}
+.hiw-icon svg {
+  transition: rotate 200ms ease;
+}
+.hiw-card:hover .hiw-body {
+  translate: 0 -3px;
+  box-shadow: var(--shadow-card-hover);
+}
+.hiw-card:hover .hiw-icon {
+  background-color: var(--color-orange);
+}
+.hiw-card:hover .hiw-icon svg {
+  rotate: -8deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hiw-card {
+    transition:
+      opacity 500ms ease,
+      translate 500ms ease;
+  }
+  .hiw-card[data-reveal="pending"] {
+    opacity: 0;
+    translate: 0 24px;
+  }
+}
+@media (min-width: 48rem) and (prefers-reduced-motion: no-preference) {
+  .hiw {
+    height: 300vh;
+  }
+  .hiw-stage {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow: clip;
+    display: flex;
+    align-items: center;
+  }
+  .hiw-stage > .container-site {
+    padding-block: 0;
+  }
+  .hiw-progress {
+    display: block;
+  }
+  .hiw-list {
+    position: relative;
+    display: block;
+    height: 420px;
+  }
+  .hiw-card {
+    position: absolute;
+    top: 50%;
+    inset-inline: 0;
+    width: min(100%, 440px);
+    margin-inline: auto;
+    translate: 0 -50%;
+    transform: translateX(var(--tx)) translateY(var(--ty)) rotate(var(--rot));
+    opacity: var(--op);
+    filter: blur(var(--blur));
+    z-index: var(--z);
+    transition: none;
+    will-change: transform, opacity, filter;
+  }
+  .hiw-card[data-active] .hiw-body {
+    background-color: var(--color-ink);
+    color: var(--color-surface);
+    box-shadow:
+      0 14px 40px color-mix(in srgb, var(--color-orange) 22%, transparent),
+      inset 0 0 0 1px var(--color-peach);
+  }
+  .hiw-card[data-active] .hiw-icon {
+    background-color: var(--color-orange);
+  }
+  .hiw-card[data-active] .hiw-num {
+    color: var(--color-peach);
+  }
+  .hiw-card[data-active] .hiw-text {
+    color: rgb(255 255 255 / 0.75);
+  }
+  .hiw-card[data-active]:hover .hiw-body {
+    scale: 1.02;
+    box-shadow:
+      0 18px 56px color-mix(in srgb, var(--color-orange) 35%, transparent),
+      inset 0 0 0 1px var(--color-peach);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

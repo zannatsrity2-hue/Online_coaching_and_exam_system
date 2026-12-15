@@ -20,6 +20,8 @@ type RulerProps = {
   offScale?: boolean
   /** Pure decoration (e.g. a connector line): hidden from assistive tech, no progressbar role. */
   decorative?: boolean
+  /** The needle element, for callers that drive it directly (e.g. scroll-linked, without re-rendering). */
+  needleRef?: React.Ref<HTMLDivElement>
   className?: string
 }
 
@@ -36,6 +38,7 @@ export function Ruler({
   size = "md",
   offScale = false,
   decorative = false,
+  needleRef,
   className,
   ...aria
 }: RulerProps) {
@@ -88,6 +91,7 @@ export function Ruler({
           {ticks}
         </div>
         <div
+          ref={needleRef}
           aria-hidden="true"
           className={cn(
             "absolute w-0.5 -translate-x-1/2 bg-orange transition-[left] duration-800 ease-in-out",

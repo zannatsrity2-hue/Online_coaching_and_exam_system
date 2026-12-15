@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { ArrowRight, BookOpenText, Check, ClipboardCheck, Play, Quote, Wrench, X } from "lucide-react"
+import { ArrowRight, Check, Play, Quote, X } from "lucide-react"
 import { CountUp, CountUpGroup, CountUpNeedle, GearDecor, MasteryBadge, Ruler } from "@/components/brand"
 import { Button } from "@/components/ui/button"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
@@ -33,48 +33,6 @@ export function StatsRow({ stats }: { stats: HomeStat[] }) {
           <CountUpNeedle />
         </div>
       </CountUpGroup>
-    </section>
-  )
-}
-
-/* ------------------------------------------------------------------ */
-/* How it works: পড়ো → পরীক্ষা দাও → ভুল ঠিক করো on one ruler.          */
-/* ------------------------------------------------------------------ */
-const steps = [
-  { icon: BookOpenText, title: "পড়ো", text: "বই থেকে একটা অধ্যায় শেষ করো। চাইলে সেই অধ্যায়ের ভিডিও ক্লাসটাও দেখে নাও।" },
-  { icon: ClipboardCheck, title: "পরীক্ষা দাও", text: "অধ্যায়ের কুইক টেস্ট বা পূর্ণ টেস্ট দাও, ঘড়ি ধরে, বোর্ড পরীক্ষার মতো করে।" },
-  { icon: Wrench, title: "ভুল ঠিক করো", text: "ফলাফলে দেখো কোন টপিকে দুর্বল। ব্যাখ্যা পড়ো, তারপর শুধু ভুলগুলো আবার দাও।" },
-]
-
-export function HowItWorks() {
-  return (
-    <section aria-labelledby="how-title" className="container-site section-y">
-      <SectionHeading id="how-title" eyebrow="কীভাবে কাজ করে" title="তিন ধাপে প্রতিটি অধ্যায় পাকা করো" />
-      <div className="hidden px-[12%] md:block">
-        <Ruler decorative value={0.5} majors={3} minorPerGap={9} />
-      </div>
-      <ol className="grid gap-6 md:mt-4 md:grid-cols-3">
-        {steps.map((s, i) => (
-          <li key={s.title} className="card-brand flex gap-4 p-6 md:flex-col md:text-center md:items-center">
-            <span
-              className={
-                i === 1
-                  ? "flex size-12 shrink-0 items-center justify-center rounded-full bg-orange text-white"
-                  : "flex size-12 shrink-0 items-center justify-center rounded-full bg-ink text-white"
-              }
-            >
-              <s.icon aria-hidden="true" className="size-5" />
-            </span>
-            <div className="space-y-1.5">
-              <h3 className="text-h3">
-                <span className="num mr-2 text-base text-ink-2">{["০১", "০২", "০৩"][i]}</span>
-                {s.title}
-              </h3>
-              <p className="text-[15px] text-ink-2">{s.text}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
     </section>
   )
 }
