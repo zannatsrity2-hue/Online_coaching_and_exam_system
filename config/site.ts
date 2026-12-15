@@ -62,6 +62,21 @@ export const siteConfig = {
   /** Exam years offered on the registration form. */
   examYears: [2027, 2028, 2029],
 
+  /**
+   * NCTB board book covers (files in public/images/books/ssc/), by subject id; swap files here.
+   * HSC subjects have no covers: their deck cards show 3D models instead.
+   * bangla.jpg, english.jpg, bgs.jpg and islam.jpg are also in that folder, unused until those
+   * subjects are added to the syllabus.
+   */
+  bookCovers: {
+    "ssc-phy": "/images/books/ssc/physics.jpg",
+    "ssc-chem": "/images/books/ssc/chemistry.jpg",
+    "ssc-bio": "/images/books/ssc/biology.jpg",
+    "ssc-hmath": "/images/books/ssc/higher-math.jpg",
+    "ssc-math": "/images/books/ssc/general-math.jpg",
+    "ssc-ict": "/images/books/ssc/ict.jpg",
+  } as Readonly<Record<string, string>>,
+
   features: {
     /** Mock API on unless NEXT_PUBLIC_USE_MOCK is exactly "false". */
     useMock: process.env.NEXT_PUBLIC_USE_MOCK !== "false",

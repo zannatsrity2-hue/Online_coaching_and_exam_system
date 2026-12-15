@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flashcards hero</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
+<style>
+  :root{--peach:#ffd9c2;--peach2:#ffc6a5;--plum:#2b1d3a;--plum2:#6b5a7a;--tom:#ff5b3a}
+  *{box-sizing:border-box;margin:0;padding:0;min-width:0}
+  body{background:var(--peach);color:var(--plum);font:17px/1.7 'Noto Sans Bengali',sans-serif;overflow-x:clip}
+  a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+  .hero{min-height:100vh;display:flex;flex-direction:column;background:radial-gradient(700px 500px at 75% 55%,#ffe8da,transparent 70%),var(--peach)}
+  nav{display:flex;align-items:center;gap:24px;max-width:1240px;width:100%;margin:0 auto;padding:20px 24px}
+  .logo{font:800 30px/1 'Baloo Da 2',sans-serif}
+  .logo span{color:var(--tom)}
+  .links{display:flex;gap:22px;margin-left:auto;color:var(--plum2);font-weight:500}
+  .btn{display:inline-flex;align-items:center;gap:8px;min-height:50px;padding:10px 24px;border-radius:16px;font-weight:700}
+  .p{background:var(--plum);color:#fff}.s{background:#fff}
+  .main{flex:1;display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:16px;align-items:center;max-width:1240px;width:100%;margin:0 auto;padding:0 24px 30px}
+  h1{font:800 clamp(42px,5.4vw,74px)/1.18 'Baloo Da 2',sans-serif;margin:6px 0 14px}
+  h1 span{color:var(--tom)}
+  .lead{color:var(--plum2);max-width:500px}
+  .decks{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0}
+  .deck{min-height:46px;padding:8px 18px;border-radius:14px;background:rgba(255,255,255,.55);font-weight:600;transition:.2s}
+  .deck.on{background:var(--plum);color:#fff}
+  .ctas{display:flex;flex-wrap:wrap;gap:12px}
+  .stage{position:relative;height:min(640px,76vh);min-height:440px}
+  canvas{width:100%;height:100%;display:block;cursor:pointer}
+  .count{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);background:#fff;border-radius:999px;padding:6px 16px;font-weight:600;font-size:15px;white-space:nowrap;box-shadow:0 8px 20px rgba(43,29,58,.1)}
+  .count b{color:var(--tom)}
+  @media (max-width:900px){.main{grid-template-columns:1fr}.links{display:none}.stage{height:480px}}
+</style>
+</head>
+<body>
+<section class="hero">
+  <nav><a class="logo" href="#">ঝালাই<span>.</span></a><div class="links"><a href="#">ডেক</a><a href="#">রিভিশন প্ল্যান</a><a href="#">অ্যাপ</a></div><a class="btn s" href="#">লগইন</a></nav>
+  <div class="main">
+    <div>
+      <h1>রোজ দশ মিনিট, <span>ফ্ল্যাশকার্ডে</span> ঝালিয়ে নাও</h1>
+      <p class="lead">যেসব সূত্র, সংজ্ঞা আর তথ্য বারবার ভুলে যাও, সেগুলো ছোট কার্ডে ফিরে আসে ঠিক যখন আবার দেখা দরকার। SSC, HSC আর ভর্তি পরীক্ষার জন্য আলাদা ডেক বানানো আছে।</p>
+      <div class="decks" id="decks"></div>
+      <div class="ctas"><a class="btn p" href="#">আজকের ডেক শুরু করো →</a><a class="btn s" href="#">নিজের কার্ড বানাও</a></div>
+    </div>
+    <div class="stage" id="stage">
+      <canvas id="c" aria-label="Fan of 3D flashcards that flip to show answers"></canvas>
+      <div class="count">আজ ঝালাই হলো: <b id="n">০</b>টা কার্ড · কার্ডে ক্লিক করো</div>
+    </div>
+  </div>
+</section>
+
+<script type="module">
+// Shared Three.js helpers for every hero design in this gallery.
+import * as THREE from 'three';
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SPEED = reduce ? 0.25 : 1;
+
+/* Creates renderer, scene, camera, pointer tracking, drag-to-rotate, resize and a paused-when-hidden loop. */
+function createStage({ canvas, stage = canvas.parentElement, fov = 40, cam = [0, 0, 12], look = [0, 0, 0],
+  exposure = 1.1, toneMapping = true, viewOffset = null }) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  if (toneMapping) { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = exposure; }
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(fov, 1, 0.1, 300);
+  camera.position.set(...cam);
+  const target = new THREE.Vector3(...look);
+  camera.lookAt(target);
+
+  const p = { x: 0, y: 0, sx: 0, sy: 0, ndc: new THREE.Vector2(9, 9), dragging: false, rot: 0, vel: 0, lastX: 0, downX: 0, downY: 0, moved: 0 };
+  addEventListener('pointermove', e => {
+    p.x = e.clientX / innerWidth * 2 - 1; p.y = e.clientY / innerHeight * 2 - 1;
+    const r = canvas.getBoundingClientRect();
+    p.ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+    if (p.dragging) { p.vel = (e.clientX - p.lastX) * 0.006; p.rot += p.vel; p.lastX = e.clientX; p.moved = Math.hypot(e.clientX - p.downX, e.clientY - p.downY); }
+  }, { passive: true });
+  canvas.addEventListener('pointerdown', e => { p.dragging = true; p.lastX = p.downX = e.clientX; p.downY = e.clientY; p.moved = 0; canvas.style.cursor = 'grabbing'; });
+  addEventListener('pointerup', () => { p.dragging = false; canvas.style.cursor = ''; });
+  canvas.addEventListener('pointerleave', () => p.ndc.set(9, 9));
+  canvas.style.touchAction = 'pan-y';
+
+  const api = { THREE, renderer, scene, camera, target, pointer: p, w: 1, h: 1, t: 0, ticks: [], resizes: [], wide: true };
+  const raycaster = new THREE.Raycaster();
+  api.hit = (objs, recursive = true) => { raycaster.setFromCamera(p.ndc, camera); return raycaster.intersectObjects(objs, recursive)[0] || null; };
+  api.onClick = fn => canvas.addEventListener('pointerup', e => { if (p.moved < 6) fn(e); });
+  api.toScreen = (v3, el) => {
+    const v = v3.clone().project(camera), r = canvas.getBoundingClientRect(), s = el.getBoundingClientRect();
+    return { x: (v.x + 1) / 2 * r.width + r.left - s.left, y: (1 - v.y) / 2 * r.height + r.top - s.top };
+  };
+
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
+    api.w = w; api.h = h; api.wide = w > 900;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    if (viewOffset) { const o = viewOffset(w, h); o ? camera.setViewOffset(w, h, o[0], o[1], w, h) : camera.clearViewOffset(); }
+    camera.updateProjectionMatrix();
+    api.resizes.forEach(f => f(w, h));
+  }
+  new ResizeObserver(resize).observe(stage);
+
+  const clock = new THREE.Clock();
+  function loop() {
+    const dt = Math.min(clock.getDelta(), 0.05) * SPEED; api.t += dt;
+    p.sx += (p.x - p.sx) * 0.05; p.sy += (p.y - p.sy) * 0.05;
+    if (!p.dragging) { p.vel *= 0.94; p.rot += p.vel; }
+    api.ticks.forEach(f => f(dt, api.t));
+    renderer.render(scene, camera);
+  }
+  new IntersectionObserver(([en]) => {
+    if (en.isIntersecting) { clock.getDelta(); renderer.setAnimationLoop(loop); } else renderer.setAnimationLoop(null);
+  }).observe(stage);
+  api.start = () => resize();
+  return api;
+}
+
+/* Canvas texture with text (optionally on a rounded pill). Returns { tex, aspect }. */
+function textTexture(text, { font = '700 64px sans-serif', color = '#fff', bg = null, border = null, pad = 0.35, radius = null, glow = 0, w = null, h = null, lineWidth = 4 } = {}) {
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  x.font = font;
+  const size = parseInt(font.match(/(\d+)px/)[1], 10);
+  const cw = w || Math.ceil(x.measureText(text).width + size * pad * 2);
+  const ch = h || Math.ceil(size * 1.5);
+  c.width = cw; c.height = ch;
+  x.font = font; x.textAlign = 'center'; x.textBaseline = 'middle';
+  if (bg) {
+    x.beginPath(); x.roundRect(lineWidth, lineWidth, cw - lineWidth * 2, ch - lineWidth * 2, radius ?? ch / 2);
+    x.fillStyle = bg; x.fill();
+    if (border) { x.lineWidth = lineWidth; x.strokeStyle = border; x.stroke(); }
+  }
+  if (glow) { x.shadowColor = color; x.shadowBlur = glow; }
+  x.fillStyle = color; x.fillText(text, cw / 2, ch / 2 + size * 0.05);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  return { tex, aspect: cw / ch, canvas: c };
+}
+
+function textSprite(text, opts = {}) {
+  const { tex, aspect } = textTexture(text, opts);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
+  const hgt = opts.height || 0.5; s.scale.set(hgt * aspect, hgt, 1);
+  return s;
+}
+
+function glowTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.3, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .55, metalness: .05, ...o });
+
+/* Wait for the page's web fonts so canvas text uses them. */
+async function fontsReady(list) {
+  try { await Promise.all(list.map(f => document.fonts.load(f, 'Aa1 অআ১'))); } catch (e) { /* fall back silently */ }
+}
+
+/* Safe boot: run the builder, hide the canvas if WebGL is missing. */
+async function boot(canvas, fonts, build) {
+  await fontsReady(fonts);
+  try { return build(); } catch (err) { console.warn('3D disabled:', err); canvas.style.display = 'none'; return null; }
+}
+{
+const DECKS = {
+  'SSC ডেক': [
+    ['রসায়ন','পানির রাসায়নিক সংকেত কী?','H₂O','দুটি হাইড্রোজেন আর একটি অক্সিজেন পরমাণু'],
+    ['গণিত','বৃত্তের ক্ষেত্রফলের সূত্র কী?','πr²','r হলো বৃত্তের ব্যাসার্ধ'],
+    ['জীববিজ্ঞান','সালোকসংশ্লেষণে কোন গ্যাস বের হয়?','অক্সিজেন','পাতা CO₂ নেয়, O₂ ছাড়ে'],
+    ['আইসিটি','১ কিলোবাইট সমান কত বাইট?','১০২৪ বাইট','২¹⁰ = ১০২৪'],
+    ['পদার্থ','বলের SI একক কী?','নিউটন (N)','১ N = ১ kg·m/s²']
+  ],
+  'HSC ডেক': [
+    ['পদার্থ','শূন্য মাধ্যমে আলোর বেগ কত?','৩ × ১০⁸ m/s','প্রায় তিন লক্ষ কিলোমিটার প্রতি সেকেন্ড'],
+    ['উচ্চতর গণিত','sin x এর অন্তরজ কী?','cos x','d/dx (sin x) = cos x'],
+    ['জীববিজ্ঞান','DNA এর পূর্ণরূপ কী?','Deoxyribonucleic Acid','বংশগতির তথ্য বহন করে'],
+    ['আইসিটি','HTML এর পূর্ণরূপ কী?','HyperText Markup Language','ওয়েবপেজের গঠন লেখার ভাষা'],
+    ['রসায়ন','আদর্শ গ্যাস সমীকরণ কী?','PV = nRT','R হলো মোলার গ্যাস ধ্রুবক']
+  ],
+  'ভর্তি ডেক': [
+    ['জীববিজ্ঞান','মানবদেহের সবচেয়ে বড় গ্রন্থি কোনটি?','যকৃৎ (লিভার)','মেডিকেল ভর্তিতে বারবার আসে'],
+    ['English','Synonym of "Abundant"?','Plentiful','Opposite: scarce'],
+    ['সাধারণ জ্ঞান','বাংলাদেশের জাতীয় ফুল কী?','শাপলা','জাতীয় প্রতীকেও শাপলা আছে'],
+    ['গণিত','e এর মান প্রায় কত?','২.৭১৮','স্বাভাবিক লগারিদমের ভিত্তি'],
+    ['জীববিজ্ঞান','লোহিত রক্তকণিকার আয়ু কত দিন?','প্রায় ১২০ দিন','তারপর প্লীহায় ভেঙে যায়']
+  ]
+};
+const COLORS = ['#ffffff','#fff1a8','#c9f2df','#cfe3ff','#ffd6e7'];
+const BN = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+const decksEl = document.getElementById('decks');
+const names = Object.keys(DECKS);
+decksEl.innerHTML = names.map((n,i) => `<button class="deck" data-i="${i}">${n}</button>`).join('');
+const dBtns = [...decksEl.children];
+let reviewed = 0;
+const nEl = document.getElementById('n');
+
+function wrap(x, text, maxW){
+  const words = text.split(' '), lines = []; let line = '';
+  words.forEach(w => { const t = line ? line + ' ' + w : w; if (x.measureText(t).width > maxW && line){ lines.push(line); line = w; } else line = t; });
+  if (line) lines.push(line); return lines;
+}
+function cardTexture(side, color, tag, big, small){
+  const W = 512, H = 704, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  x.beginPath(); x.roundRect(6, 6, W-12, H-12, 44); x.fillStyle = side === 'a' ? '#2b1d3a' : color; x.fill();
+  x.lineWidth = 4; x.strokeStyle = 'rgba(43,29,58,.12)'; x.stroke();
+  const ink = side === 'a' ? '#ffffff' : '#2b1d3a', ink2 = side === 'a' ? '#ffb39f' : '#ff5b3a';
+  x.fillStyle = ink2; x.font = '700 30px "Noto Sans Bengali", sans-serif'; x.textBaseline = 'top';
+  x.fillText((side === 'a' ? 'উত্তর · ' : 'প্রশ্ন · ') + tag, 44, 46);
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = ink;
+  let fs = side === 'a' ? 74 : 56;
+  x.font = `700 ${fs}px "Noto Sans Bengali", sans-serif`;
+  let lines = wrap(x, big, W - 100);
+  while ((lines.length * fs * 1.3 > 360 || lines.some(l => x.measureText(l).width > W - 90)) && fs > 30){ fs -= 4; x.font = `700 ${fs}px "Noto Sans Bengali", sans-serif`; lines = wrap(x, big, W - 100); }
+  const y0 = H/2 - (lines.length - 1) * fs * .65 - 10;
+  lines.forEach((l,i) => x.fillText(l, W/2, y0 + i * fs * 1.3));
+  x.font = '500 28px "Noto Sans Bengali", sans-serif'; x.fillStyle = side === 'a' ? 'rgba(255,255,255,.75)' : 'rgba(43,29,58,.55)';
+  wrap(x, small, W - 100).slice(0,2).forEach((l,i) => x.fillText(l, W/2, H - 110 + i*36));
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+
+const canvas = document.getElementById('c');
+const S = await boot(canvas, ['700 40px "Noto Sans Bengali"', '800 40px "Baloo Da 2"'], () => {
+  const s = createStage({ canvas, stage: document.getElementById('stage'), fov: 34, cam: [0, .4, 14], toneMapping: false });
+  const { scene } = s;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xffd9c2, 2.4));
+  const dl = new THREE.DirectionalLight(0xffffff, 1); dl.position.set(3, 6, 8); scene.add(dl);
+
+  const CW = 3.0, CH = 4.12;
+  const geo = new THREE.PlaneGeometry(CW, CH);
+  const cards = [];
+  for (let i=0;i<5;i++){
+    const g = new THREE.Group();
+    const front = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ transparent:true, alphaTest:.5 }));
+    const back = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ transparent:true, alphaTest:.5 })); back.rotation.y = Math.PI;
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(CW*.95, CH*.95), new THREE.MeshBasicMaterial({ color:0x8a4a2a, transparent:true, opacity:.12, depthWrite:false }));
+    sh.position.set(.18, -.22, -.06);
+    g.add(sh, front, back);
+    g.userData = { front, back, flip:0, flipT:0, i };
+    scene.add(g); cards.push(g);
+  }
+  // playful shapes
+  const bits = [];
+  [[0xff5b3a, new THREE.TorusGeometry(.45,.18,16,40), -4.6, 2.8], [0x7ad3b0, new THREE.IcosahedronGeometry(.5,0), 4.8, 2.9], [0x9bb8ff, new THREE.OctahedronGeometry(.45), 4.4, -2.9], [0xffc93c, new THREE.SphereGeometry(.38, 24, 16), -4.3, -2.7]]
+    .forEach(([c, g, x, y], k) => { const m = new THREE.Mesh(g, std(c, { flatShading:true, roughness:.6 })); m.position.set(x, y, -2); m.userData.y = y; m.userData.k = k; scene.add(m); bits.push(m); });
+
+  let deck = [], front = 0, timer = 0, stage2 = 0;
+  function load(name){
+    deck = DECKS[name];
+    cards.forEach((g,i) => {
+      const [tag, q, a, note] = deck[i];
+      const f = g.userData.front.material, b = g.userData.back.material;
+      f.map?.dispose(); b.map?.dispose();
+      f.map = cardTexture('q', COLORS[i], tag, q, 'উল্টে দেখো ↻'); b.map = cardTexture('a', COLORS[i], tag, a, note);
+      f.needsUpdate = b.needsUpdate = true;
+      g.userData.flipT = 0;
+    });
+    front = 0; timer = 0; stage2 = 0;
+  }
+  function flipFront(){ const u = cards[front].userData; u.flipT = u.flipT ? 0 : Math.PI; if (u.flipT){ reviewed++; nEl.textContent = BN(reviewed); } }
+
+  const tmp = new THREE.Vector3();
+  s.ticks.push((dt, t) => {
+    const p = s.pointer, n = cards.length;
+    timer += dt;
+    if (stage2 === 0 && timer > 2.2){ flipFront(); stage2 = 1; }
+    if (stage2 === 1 && timer > 4.6){ cards[front].userData.flipT = 0; front = (front + 1) % n; stage2 = 0; timer = 0; }
+    cards.forEach((g,i) => {
+      const k = ((i - front) % n + n + 2) % n - 2, a = Math.abs(k);
+      const tx = k * 2.25, ty = -a*.32 + (k === 0 ? .25 : 0) + Math.sin(t*1.3 + i)*.06, tz = -a*.9 + (k === 0 ? .6 : 0);
+      g.position.lerp(tmp.set(tx, ty, tz), .09);
+      const sc = k === 0 ? 1.12 : .92 - a*.04; g.scale.lerp(tmp.set(sc, sc, sc), .09);
+      const u = g.userData; u.flip += (u.flipT - u.flip) * .1;
+      g.rotation.set(p.sy*.08, -k*.16 + p.sx*.15 + u.flip, -k*.08);
+    });
+    bits.forEach(b => { b.rotation.x += dt*.6; b.rotation.y += dt*.8; b.position.y = b.userData.y + Math.sin(t + b.userData.k)*.2; });
+    const h = s.hit(cards, true); canvas.style.cursor = h ? 'pointer' : '';
+  });
+  s.onClick(() => {
+    const h = s.hit(cards, true); if (!h) return;
+    let g = h.object; while (!cards.includes(g)) g = g.parent;
+    const i = g.userData.i;
+    if (i === front) flipFront(); else { cards[front].userData.flipT = 0; front = i; }
+    timer = -6; stage2 = 0;
+  });
+  s.resizes.push(w => cards.forEach(c => c.parent.scale.setScalar(w < 520 ? .7 : 1)));
+  s.start();
+  return { load };
+});
+
+function pick(i){ dBtns.forEach((b,k) => b.classList.toggle('on', k===i)); S?.load(names[i]); }
+dBtns.forEach((b,i) => b.addEventListener('click', () => pick(i)));
+pick(1);
+}
+</script>
+</body>
+</html>

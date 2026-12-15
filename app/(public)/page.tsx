@@ -1,7 +1,8 @@
 import type { Metadata } from "next"
 import { HeroCountdown } from "@/components/sections/hero/hero-countdown"
 import { HowItWorks } from "@/components/sections/how-it-works"
-import { LeaderboardPreview, LiveExamsSection, SubjectsSection } from "@/components/sections/live-sections"
+import { LeaderboardPreview, LiveExamsSection } from "@/components/sections/live-sections"
+import { SubjectsSection } from "@/components/sections/subjects-deck/subjects-deck"
 import {
   CtaBand,
   FaqSection,

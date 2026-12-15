@@ -10,7 +10,6 @@ import {
   ErrorState,
   ListSkeleton,
   SegTabs,
-  SubjectIcon,
 } from "@/components/brand"
 import { Button } from "@/components/ui/button"
 import { SectionHeading } from "./section-heading"
@@ -19,85 +18,7 @@ import { api } from "@/lib/api"
 import { qk } from "@/lib/query-keys"
 import { bnPercent, toBnDigits } from "@/lib/bn"
 import { cn, initials } from "@/lib/utils"
-import type { Level } from "@/types/syllabus"
 import type { LeaderboardPeriod } from "@/types/leaderboard"
-
-const LEVELS = [
-  { value: "ssc", label: "SSC" },
-  { value: "hsc", label: "HSC" },
-] as const
-
-/* ------------------------------------------------------------------ */
-/* Level selector + subject cards + free-test CTA                       */
-/* ------------------------------------------------------------------ */
-export function SubjectsSection() {
-  const [level, setLevel] = React.useState<Level>("ssc")
-  const q = useQuery({ queryKey: qk.syllabus.subjects(level), queryFn: () => api.syllabus.subjects(level) })
-
-  return (
-    <section id="subjects" aria-labelledby="subjects-title" className="scroll-mt-4 bg-al-2/60">
-      <div className="container-site section-y">
-        <SectionHeading
-          id="subjects-title"
-          eyebrow="বিষয়ভিত্তিক টেস্ট"
-          title="তোমার স্তর বেছে নাও"
-          lead="প্রতিটি বিষয়ের অধ্যায় ধরে কুইক টেস্ট, পূর্ণ অধ্যায় টেস্ট আর বোর্ড প্রশ্ন।"
-          action={<SegTabs aria-label="স্তর" items={LEVELS} value={level} onValueChange={setLevel} panelIdPrefix="subjects" />}
-        />
-        <div id={`subjects-${level}`} role="tabpanel" aria-labelledby={`subjects-tab-${level}`}>
-          {q.isPending ? (
-            <CardGridSkeleton count={6} />
-          ) : q.isError ? (
-            <div className="card-brand">
-              <ErrorState compact onRetry={() => q.refetch()} />
-            </div>
-          ) : q.data.length === 0 ? (
-            <div className="card-brand">
-              <EmptyState compact title="এই স্তরের বিষয় শীঘ্রই যোগ হবে" />
-            </div>
-          ) : (
-            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {q.data.map((s) => (
-                <li key={s.id}>
-                  <Link
-                    href={`/subjects/${s.id}`}
-                    className="group card-brand card-hover flex h-full items-center gap-4 p-5"
-                  >
-                    <span className="flex size-12 shrink-0 items-center justify-center rounded-[10px] bg-al-0 text-ink shadow-[inset_0_0_0_1px_var(--color-al-2)]">
-                      <SubjectIcon name={s.icon} className="size-6" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-heading text-lg leading-snug font-bold">{s.name}</span>
-                      <span className="text-sm text-ink-2">
-                        <span className="num">{toBnDigits(s.chapterCount)}</span>টি অধ্যায়
-                      </span>
-                    </span>
-                    <span className="flex shrink-0 items-center gap-1 font-heading text-sm font-semibold text-orange-text">
-                      <span className="hidden sm:inline">টেস্ট শুরু করো</span>
-                      <ArrowRight aria-hidden="true" className="size-4 transition-transform group-hover:translate-x-0.5" />
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        <div className="card-brand mt-8 flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="font-heading text-xl font-bold">কোথা থেকে শুরু করবে বুঝতে পারছো না?</p>
-            <p className="text-[15px] text-ink-2">রেজিস্টার করে একটা ফ্রি মডেল টেস্ট দাও, ফলাফলই দেখিয়ে দেবে।</p>
-          </div>
-          <Button asChild variant="orange" className="shrink-0">
-            <Link href="/register">
-              ফ্রি মডেল টেস্ট দাও <ArrowRight aria-hidden="true" />
-            </Link>
-          </Button>
-        </div>
-      </div>
-    </section>
-  )
-}
 
 /* ------------------------------------------------------------------ */
 /* Upcoming live exams                                                  */
