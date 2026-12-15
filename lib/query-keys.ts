@@ -10,6 +10,7 @@ export const qk = {
   me: ["me"] as const,
   publicContent: ["site", "public"] as const,
   syllabus: {
+    tree: ["syllabus", "tree"] as const,
     subjects: (level: Level) => ["syllabus", "subjects", level] as const,
     subject: (id: string) => ["syllabus", "subject", id] as const,
     chapters: (subjectId: string) => ["syllabus", "chapters", subjectId] as const,
@@ -39,6 +40,21 @@ export const qk = {
     ["leaderboard", period, filters] as const,
   notifications: ["notifications"] as const,
   mistakes: ["mistakes"] as const,
+  questions: {
+    all: ["questions"] as const,
+    list: (filters: object = {}) => ["questions", "list", filters] as const,
+    detail: (id: string) => ["questions", id] as const,
+  },
+  teacher: {
+    all: ["teacher"] as const,
+    dashboard: ["teacher", "dashboard"] as const,
+    exams: ["teacher", "exams"] as const,
+    exam: (id: string) => ["teacher", "exam", id] as const,
+    report: (id: string) => ["teacher", "report", id] as const,
+    student: (id: string) => ["teacher", "student", id] as const,
+    doubts: ["teacher", "doubts"] as const,
+    videos: ["teacher", "videos"] as const,
+  },
   myBatches: ["batches", "mine"] as const,
   prefs: ["profile", "prefs"] as const,
   chat: {

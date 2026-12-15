@@ -12,13 +12,14 @@ import { authStore } from "@/lib/auth-store"
 import { sleep } from "@/lib/utils"
 import type { AuthSession, Batch, ChangePasswordInput, LoginInput, NotificationPrefs, ProfileUpdateInput, RegisterInput, Role, User } from "@/types/user"
 import type { Chapter, ChapterProgress, Level, Subject, SubjectProgress, Topic, TopicProgress } from "@/types/syllabus"
-import type { Attempt, AttemptResult, AttemptSummary, ChapterTestKind, Exam, ExamWithStatus, SubmitAnswersInput } from "@/types/exam"
+import type { Attempt, AttemptAnswer, AttemptResult, AttemptSummary, ChapterTestKind, Exam, ExamWithStatus, SubmitAnswersInput } from "@/types/exam"
+import type { ExamInput, ExamReport, InboxDoubt, QuestionFilters, QuestionInput, StudentPerformance, TeacherDashboard, TeacherExam } from "@/types/teacher"
 import type { ExamQuestion, Question } from "@/types/question"
 import type { Leaderboard, LeaderboardPeriod } from "@/types/leaderboard"
 import type { Notification } from "@/types/notification"
 import type { ChatRoom, Message } from "@/types/chat"
 import type { CreateDoubtInput, Doubt, DoubtWithContext } from "@/types/doubt"
-import type { Video } from "@/types/video"
+import { parseYoutubeId, type Video, type VideoInput } from "@/types/video"
 import type { ContactInput, PublicContent } from "@/types/site"
 import type { Mistake, ProgressReport } from "@/types/progress"
 
@@ -193,6 +194,15 @@ export const api = {
   },
 
   syllabus: {
+    /** Whole syllabus (both levels) for cascading selects and name lookups. */
+    tree: () =>
+      USE_MOCK
+        ? mock(async () => {
+            const { db } = await mockDb()
+            return { subjects: db.subjects, chapters: db.chapters, topics: db.topics }
+          })
+        : request<{ subjects: Subject[]; chapters: Chapter[]; topics: Topic[] }>("/syllabus/tree/"),
+
     subjects: (level: Level) =>
       USE_MOCK
         ? mock(async () => (await mockDb()).db.subjects.filter((s) => s.level === level))
@@ -225,6 +235,8 @@ export const api = {
         ? mock(async () => {
             const m = await mockDb()
             return m.db.exams
+              // Drafts are the teacher's work in progress; students never see them.
+              .filter((e) => e.state !== "draft")
               .filter((e) => (!params.type || e.type === params.type) && (!params.level || e.level === params.level))
               .filter((e) => (!params.subjectId || e.subjectId === params.subjectId) && (!params.chapterId || e.chapterIds.includes(params.chapterId)))
               .map((e) => withStatus(m, e))
@@ -690,6 +702,319 @@ export const api = {
           })
         : request<NotificationPrefs>("/auth/me/notification-prefs/", { method: "PUT", body: prefs }),
   },
+
+  /* ================================================================ */
+  /* Teacher panel (Phase 4)                                          */
+  /* ================================================================ */
+  questions: {
+    list: (f: QuestionFilters = {}) =>
+      USE_MOCK
+        ? mock(async () => {
+            const { db } = await mockDb()
+            const q = f.search?.trim().toLowerCase()
+            return db.questions
+              .filter(
+                (x) =>
+                  (!f.level || x.level === f.level) &&
+                  (!f.subjectId || x.subjectId === f.subjectId) &&
+                  (!f.chapterId || x.chapterId === f.chapterId) &&
+                  (!f.topicId || x.topicId === f.topicId) &&
+                  (!f.source || x.source.type === f.source) &&
+                  (!f.difficulty || x.difficulty === f.difficulty) &&
+                  (!q || x.text.toLowerCase().includes(q) || x.options.some((o) => o.text.toLowerCase().includes(q)))
+              )
+              .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id, undefined, { numeric: true }))
+          })
+        : request<Question[]>("/questions/", { query: f }),
+
+    get: (id: string) =>
+      USE_MOCK ? mock(async () => (await mockDb()).db.questions.find((q) => q.id === id) ?? notFound("প্রশ্ন")) : request<Question>(`/questions/${id}/`),
+
+    create: (input: QuestionInput) =>
+      USE_MOCK
+        ? mock(async () => {
+            const m = await mockDb()
+            const q: Question = { ...input, id: `q-t${Date.now()}`, createdAt: new Date().toISOString() }
+            m.db.questions.unshift(q)
+            m.persist()
+            return q
+          })
+        : request<Question>("/questions/", { method: "POST", body: input }),
+
+    update: (id: string, input: QuestionInput) =>
+      USE_MOCK
+        ? mock(async () => {
+            const m = await mockDb()
+            const i = m.db.questions.findIndex((q) => q.id === id)
+            if (i < 0) notFound("প্রশ্ন")
+            m.db.questions[i] = { ...m.db.questions[i], ...input }
+            m.persist()
+            return m.db.questions[i]
+          })
+        : request<Question>(`/questions/${id}/`, { method: "PUT", body: input }),
+
+    remove: (ids: string[]) =>
+      USE_MOCK
+        ? mock(async () => {
+            const m = await mockDb()
+            const keep = m.db.questions.filter((q) => !ids.includes(q.id))
+            m.db.questions.splice(0, m.db.questions.length, ...keep)
+            m.persist()
+            return { removed: ids.length }
+          })
+        : request<{ removed: number }>("/questions/bulk-delete/", { method: "POST", body: { ids } }),
+
+    importMany: (inputs: QuestionInput[]) =>
+      USE_MOCK
+        ? mock(async () => {
+            const m = await mockDb()
+            const now = Date.now()
+            const created = inputs.map((input, i): Question => ({ ...input, id: `q-i${now}-${i}`, createdAt: new Date(now).toISOString() }))
+            m.db.questions.unshift(...created)
+            m.persist()
+            return { imported: created.length }
+          })
+        : request<{ imported: number }>("/questions/import/", { method: "POST", body: { questions: inputs } }),
+  },
+
+  teacher: {
+    dashboard: () =>
+      USE_MOCK
+        ? mock(async (): Promise<TeacherDashboard> => {
+            const m = await mockDb()
+            const me = authStore.get()?.user ?? notFound("ব্যবহারকারী")
+            const exams = teacherExams(m, me)
+            const ended = exams
+              .filter((e) => e.status === "ended" && e.participants > 0)
+              .sort((a, b) => (b.end ?? "").localeCompare(a.end ?? ""))[0]
+            const lastAttempts = ended ? m.db.attempts.filter((a) => a.examId === ended.id) : []
+            const students = new Set(m.db.batches.filter((b) => me.batchIds.includes(b.id)).flatMap((b) => b.studentIds))
+            return {
+              pendingDoubts: m.db.doubts.filter((d) => d.status === "open" && students.has(d.studentId)).length,
+              upcomingExams: exams
+                .filter((e) => e.type === "live" && e.status !== "ended" && e.state !== "draft")
+                .sort((a, b) => (a.start ?? "").localeCompare(b.start ?? ""))
+                .slice(0, 4),
+              lastExam: ended
+                ? {
+                    exam: ended,
+                    participants: lastAttempts.length,
+                    avgPercent: lastAttempts.reduce((s, a) => s + (a.totalMarks ? a.score / a.totalMarks : 0), 0) / Math.max(1, lastAttempts.length),
+                  }
+                : null,
+              questionCount: m.db.questions.length,
+              studentCount: students.size,
+            }
+          })
+        : request<TeacherDashboard>("/teacher/dashboard/"),
+
+    exams: () =>
+      USE_MOCK
+        ? mock(async () => {
+            const m = await mockDb()
+            return teacherExams(m, authStore.get()?.user ?? notFound("ব্যবহারকারী"))
+          })
+        : request<TeacherExam[]>("/teacher/exams/"),
+
+    /** One exam for editing, with its question list filled in. */
+    exam: (id: string) =>
+      USE_MOCK
+        ? mock(async () => {
+            const m = await mockDb()
+            const e = m.db.exams.find((x) => x.id === id) ?? notFound("পরীক্ষা")
+            return { ...e, questionIds: e.questionIds ?? m.questionsForExam(e).map((q) => q.id) }
+          })
+        : request<Exam>(`/teacher/exams/${id}/`),
+
+    createExam: (input: ExamInput) =>
+      USE_MOCK
+        ? mock(async () => {
+            const m = await mockDb()
+            const me = authStore.get()?.user ?? notFound("ব্যবহারকারী")
+            const e: Exam = { ...input, id: `te-${Date.now()}`, questionCount: input.questionIds.length, participants: 0, createdBy: me.id }
+            m.db.exams.push(e)
+            m.persist()
+            return e
+          })
+        : request<Exam>("/teacher/exams/", { method: "POST", body: input }),
+
+    updateExam: (id: string, input: ExamInput) =>
+      USE_MOCK
+        ? mock(async () => {
+            const m = await mockDb()
+            const i = m.db.exams.findIndex((e) => e.id === id)
+            if (i < 0) notFound("পরীক্ষা")
+            const patch: Partial<Exam> = { ...input, questionCount: input.questionIds.length }
+            m.db.exams[i] = { ...m.db.exams[i], ...patch }
+            if (!id.startsWith("te-")) m.db.examOverrides[id] = { ...m.db.examOverrides[id], ...patch }
+            m.persist()
+            return m.db.exams[i]
+          })
+        : request<Exam>(`/teacher/exams/${id}/`, { method: "PUT", body: input }),
+
+    deleteExam: (id: string) =>
+      USE_MOCK
+        ? mock(async () => {
+            const m = await mockDb()
+            m.db.exams.splice(0, m.db.exams.length, ...m.db.exams.filter((e) => e.id !== id))
+            if (!m.db.deletedExams.includes(id)) m.db.deletedExams.push(id)
+            m.persist()
+            return { ok: true }
+          })
+        : request<{ ok: boolean }>(`/teacher/exams/${id}/`, { method: "DELETE" }),
+
+    report: (id: string) =>
+      USE_MOCK
+        ? mock(async (): Promise<ExamReport> => {
+            const m = await mockDb()
+            const exam = m.findExam(id) ?? notFound("পরীক্ষা")
+            const attempts = m.db.attempts.filter((a) => a.examId === id)
+            const qs = m.questionsForExam(exam)
+            const pct = (a: Attempt) => (a.totalMarks ? Math.max(0, a.score) / a.totalMarks : 0)
+            const distribution = Array.from({ length: 10 }, (_, band) => ({
+              band,
+              count: attempts.filter((a) => Math.min(9, Math.floor(pct(a) * 10)) === band).length,
+            }))
+            const questions = qs
+              .map((q, index) => {
+                const ans = attempts.map((a) => a.answers.find((x) => x.questionId === q.id)).filter((x): x is AttemptAnswer => !!x)
+                const answered = ans.filter((x) => x.choice !== null).length
+                return { question: q, index, answered, skipped: ans.length - answered, correctRate: ans.length ? ans.filter((x) => x.isCorrect).length / ans.length : 0 }
+              })
+              .sort((a, b) => a.correctRate - b.correctRate)
+            const scores = attempts.map((a) => a.score)
+            return {
+              exam,
+              batchName: m.db.batches.find((b) => b.id === exam.batchId)?.name,
+              participants: attempts.length,
+              avgScore: scores.reduce((s, x) => s + x, 0) / Math.max(1, scores.length),
+              avgPercent: attempts.reduce((s, a) => s + pct(a), 0) / Math.max(1, attempts.length),
+              highest: scores.length ? Math.max(...scores) : 0,
+              lowest: scores.length ? Math.min(...scores) : 0,
+              avgTimeSec: Math.round(attempts.reduce((s, a) => s + a.timeTakenSec, 0) / Math.max(1, attempts.length)),
+              distribution,
+              questions,
+              students: attempts
+                .sort((a, b) => b.score - a.score || a.timeTakenSec - b.timeTakenSec)
+                .map((attempt) => {
+                  const u = m.db.users.find((x) => x.id === attempt.userId)
+                  return { attempt, student: { id: attempt.userId, name: u?.name ?? "শিক্ষার্থী", institution: u?.institution } }
+                }),
+            }
+          })
+        : request<ExamReport>(`/teacher/exams/${id}/report/`),
+
+    student: (id: string) =>
+      USE_MOCK
+        ? mock(async (): Promise<StudentPerformance> => {
+            const m = await mockDb()
+            const student = m.db.users.find((u) => u.id === id && u.role === "student") ?? notFound("শিক্ষার্থী")
+            return {
+              student,
+              batchNames: m.db.batches.filter((b) => b.studentIds.includes(id)).map((b) => b.name),
+              report: m.progressFor(id).report,
+              attempts: m.db.attempts
+                .filter((a) => a.userId === id)
+                .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt))
+                .map((full): AttemptSummary => {
+                  const { answers, ...a } = full
+                  void answers
+                  const e = m.findExam(a.examId)
+                  return {
+                    ...a,
+                    exam: { id: a.examId, title: e?.title ?? "মুছে ফেলা পরীক্ষা", type: e?.type ?? "practice", level: e?.level ?? "ssc", subjectId: e?.subjectId ?? "", chapterIds: e?.chapterIds ?? [] },
+                  }
+                }),
+            }
+          })
+        : request<StudentPerformance>(`/teacher/students/${id}/`),
+
+    /** Doubts from the teacher's batches. */
+    doubts: () =>
+      USE_MOCK
+        ? mock(async () => {
+            const m = await mockDb()
+            const me = authStore.get()?.user ?? notFound("ব্যবহারকারী")
+            const students = new Set(m.db.batches.filter((b) => me.batchIds.includes(b.id)).flatMap((b) => b.studentIds))
+            return m.db.doubts
+              .filter((d) => students.has(d.studentId))
+              .map((d): InboxDoubt => ({ ...withDoubtContext(m, d), studentInstitution: m.db.users.find((u) => u.id === d.studentId)?.institution }))
+          })
+        : request<InboxDoubt[]>("/teacher/doubts/"),
+
+    resolveDoubt: (id: string) =>
+      USE_MOCK
+        ? mock(async () => {
+            const m = await mockDb()
+            const d = m.db.doubts.find((x) => x.id === id) ?? notFound("সন্দেহ")
+            d.status = "resolved"
+            m.persist()
+            return withDoubtContext(m, d)
+          })
+        : request<DoubtWithContext>(`/teacher/doubts/${id}/resolve/`, { method: "POST" }),
+
+    videos: () =>
+      USE_MOCK
+        ? mock(async () => {
+            const m = await mockDb()
+            const me = authStore.get()?.user ?? notFound("ব্যবহারকারী")
+            return m.db.videos.filter((v) => v.teacherId === me.id || v.batchIds.some((b) => me.batchIds.includes(b)))
+          })
+        : request<Video[]>("/teacher/videos/"),
+
+    saveVideo: (input: VideoInput, id?: string) =>
+      USE_MOCK
+        ? mock(async () => {
+            const m = await mockDb()
+            const me = authStore.get()?.user ?? notFound("ব্যবহারকারী")
+            const youtubeId = parseYoutubeId(input.youtubeUrl)
+            if (!youtubeId) throw new ApiError("সঠিক YouTube লিংক দাও।", 400)
+            const fields = {
+              title: input.title,
+              youtubeId,
+              subjectId: input.subjectId,
+              chapterId: input.chapterId,
+              batchIds: input.batchIds,
+              notes: input.notes,
+              durationSec: Math.round(input.durationMin * 60),
+            }
+            if (id) {
+              const i = m.db.videos.findIndex((v) => v.id === id)
+              if (i < 0) notFound("ভিডিও")
+              m.db.videos[i] = { ...m.db.videos[i], ...fields }
+              m.persist()
+              return m.db.videos[i]
+            }
+            const v: Video = { ...fields, id: `v-t${Date.now()}`, teacherId: me.id, teacherName: me.name, createdAt: new Date().toISOString() }
+            m.db.videos.unshift(v)
+            m.persist()
+            return v
+          })
+        : id
+          ? request<Video>(`/teacher/videos/${id}/`, { method: "PUT", body: input })
+          : request<Video>("/teacher/videos/", { method: "POST", body: input }),
+
+    deleteVideo: (id: string) =>
+      USE_MOCK
+        ? mock(async () => {
+            const m = await mockDb()
+            m.db.videos.splice(0, m.db.videos.length, ...m.db.videos.filter((v) => v.id !== id))
+            m.persist()
+            return { ok: true }
+          })
+        : request<{ ok: boolean }>(`/teacher/videos/${id}/`, { method: "DELETE" }),
+  },
+}
+
+/** Exams of the teacher's batches (and ones they created), with live participant counts. */
+function teacherExams(m: MockModule, me: User): TeacherExam[] {
+  return m.db.exams
+    .filter((e) => (e.batchId ? me.batchIds.includes(e.batchId) : e.createdBy === me.id))
+    .map((e) => ({
+      ...withStatus(m, e),
+      participants: m.db.attempts.filter((a) => a.examId === e.id).length,
+      batchName: m.db.batches.find((b) => b.id === e.batchId)?.name,
+    }))
 }
 
 function withDoubtContext(m: MockModule, d: Doubt): DoubtWithContext {

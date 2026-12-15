@@ -118,7 +118,7 @@ export function DoubtsListView() {
 /* ------------------------------------------------------------------ */
 const LABELS = { a: "ক", b: "খ", c: "গ", d: "ঘ" } as const
 
-function QuestionCard({ d }: { d: DoubtWithContext }) {
+export function DoubtQuestionCard({ d }: { d: DoubtWithContext }) {
   const q = d.question
   return (
     <section aria-labelledby="dq-title" className="card-brand space-y-4 p-5 sm:p-6">
@@ -207,7 +207,7 @@ export function DoubtThreadView() {
   return (
     <StudentPage className="max-w-3xl space-y-6">
       <PageHeader back={{ href: "/doubts", label: "আমার সন্দেহ" }} title="সন্দেহ" actions={<DoubtStatusBadge status={d.status} />} />
-      <QuestionCard d={d} />
+      <DoubtQuestionCard d={d} />
 
       <section aria-labelledby="thread-title" className="space-y-4">
         <h2 id="thread-title" className="text-h3">

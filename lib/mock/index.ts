@@ -5,7 +5,9 @@
  * learned mistakes, watched videos, preferences, profile edits) is saved to localStorage, so it
  * survives a reload. Reset the demo with localStorage.removeItem("countdown.mockdb.v2").
  */
-import type { Attempt } from "@/types/exam"
+import type { Attempt, Exam } from "@/types/exam"
+import type { Question } from "@/types/question"
+import type { Video } from "@/types/video"
 import type { Doubt } from "@/types/doubt"
 import type { Message } from "@/types/chat"
 import type { NotificationPrefs, User } from "@/types/user"
@@ -23,6 +25,7 @@ import {
   videos,
 } from "./community"
 import { publicContent } from "./content"
+import { buildClassAttempts, isClassAttempt } from "./class-attempts"
 import { computeMistakes, computeProgress, toChapterProgress, toSubjectProgress, toTopicProgress } from "./progress"
 
 /** v2: Phase 3 added more seed attempts; bumping the key lets everyone see them. */
@@ -39,6 +42,12 @@ type Saved = {
   watched: string[]
   prefs: Record<string, NotificationPrefs>
   users: Record<string, Partial<User>>
+  /** Teacher edits (Phase 4). */
+  questions: Question[]
+  customExams: Exam[]
+  examOverrides: Record<string, Partial<Exam>>
+  deletedExams: string[]
+  videos: Video[]
 }
 
 function load(): Partial<Saved> {
@@ -59,6 +68,10 @@ function createDb() {
   const reported = new Set(saved.reportedMessages ?? [])
   const watched = saved.watched
   const userEdits = saved.users ?? {}
+  // The question bank is one shared array (exams.ts reads it too), so teacher edits are applied in place.
+  if (saved.questions?.length) questions.splice(0, questions.length, ...saved.questions)
+  const examOverrides = saved.examOverrides ?? {}
+  const deletedExams = saved.deletedExams ?? []
   return {
     users: [...Object.values(demoUsers), ...placeholderStudents].map((u) => ({ ...u, ...userEdits[u.id] })),
     batches,
@@ -66,15 +79,20 @@ function createDb() {
     chapters,
     topics,
     questions,
-    exams: buildExams(),
-    attempts: saved.attempts ?? buildAttempts(),
+    exams: [
+      ...buildExams().filter((e) => !deletedExams.includes(e.id)).map((e) => ({ ...e, ...examOverrides[e.id] })),
+      ...(saved.customExams ?? []).filter((e) => !deletedExams.includes(e.id)),
+    ],
+    examOverrides,
+    deletedExams,
+    attempts: [...(saved.attempts ?? buildAttempts()).filter((a) => !isClassAttempt(a)), ...buildClassAttempts()],
     registrations: saved.registrations ?? [],
     notifications: buildNotifications().map(markRead),
     teacherNotifications: buildTeacherNotifications().map(markRead),
     chatRooms,
     messages: (saved.messages ?? buildMessages()).map((m) => (reported.has(m.id) ? { ...m, reported: true } : m)),
     doubts: saved.doubts ?? buildDoubts(),
-    videos: videos.map((v) => (watched ? { ...v, watched: watched.includes(v.id) } : v)),
+    videos: saved.videos ?? videos.map((v) => (watched ? { ...v, watched: watched.includes(v.id) } : v)),
     learned: saved.learned ?? [],
     prefs: saved.prefs ?? {},
     userEdits,
@@ -88,7 +106,7 @@ export const db = createDb()
 export function persist() {
   if (typeof window === "undefined") return
   const data: Saved = {
-    attempts: db.attempts,
+    attempts: db.attempts.filter((a) => !isClassAttempt(a)),
     doubts: db.doubts,
     registrations: db.registrations,
     readNotifications: [...db.notifications, ...db.teacherNotifications].filter((n) => n.read).map((n) => n.id),
@@ -98,6 +116,11 @@ export function persist() {
     watched: db.videos.filter((v) => v.watched).map((v) => v.id),
     prefs: db.prefs,
     users: db.userEdits,
+    questions: db.questions,
+    customExams: db.exams.filter((e) => e.id.startsWith("te-")),
+    examOverrides: db.examOverrides,
+    deletedExams: db.deletedExams,
+    videos: db.videos,
   }
   try {
     window.localStorage.setItem(KEY, JSON.stringify(data))

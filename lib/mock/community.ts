@@ -87,6 +87,16 @@ export function buildDoubts(): Doubt[] {
       questionId: "q-4", attemptId: "at-1", subjectId: "ssc-phy", chapterId: "ssc-phy-1",
       text: "নমুনা প্রশ্ন: মাত্রা আর একক কি একই জিনিস?", status: "open", replies: [], createdAt: ago(5 * HOUR),
     },
+    {
+      id: "d-3", studentId: "u-s-2", studentName: "শিক্ষার্থী ০১",
+      questionId: "q-5", subjectId: "ssc-phy", chapterId: "ssc-phy-1",
+      text: "নমুনা প্রশ্ন: ভার্নিয়ার ধ্রুবক বের করতে কেন ভাগ করি?", status: "open", replies: [], createdAt: ago(2 * DAY),
+    },
+    {
+      id: "d-4", studentId: "u-s-4", studentName: "শিক্ষার্থী ০৩",
+      questionId: "q-16", subjectId: "ssc-phy", chapterId: "ssc-phy-2",
+      text: "নমুনা প্রশ্ন: দ্রুতি একই থাকলে বেগ কীভাবে বদলায়?", status: "open", replies: [], createdAt: ago(1 * DAY + 3 * HOUR),
+    },
   ]
 }
 
