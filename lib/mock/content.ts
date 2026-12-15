@@ -1,14 +1,15 @@
 import type { PublicContent } from "@/types/site"
 
 /**
- * Home-page content. Values are placeholders ("০০০+", "শিক্ষকের নাম") until the admin fills them in.
+ * Home-page content. Teachers and the FAQ fee answer are placeholders ("শিক্ষকের নাম") until the admin fills them in.
  * Testimonials stay empty on purpose: the section hides until real ones exist.
  */
 export const publicContent: PublicContent = {
+  // DEMO VALUES: replace with real numbers before launch (approved by the user for the frontend demo).
   stats: [
-    { id: "questions", value: "০০০+", label: "প্রশ্ন" },
-    { id: "students", value: "০০০+", label: "শিক্ষার্থী" },
-    { id: "exams", value: "০০০+", label: "পরীক্ষা নেওয়া হয়েছে" },
+    { id: "questions", value: "১,০০০+", label: "প্রশ্ন" },
+    { id: "students", value: "৫০০+", label: "শিক্ষার্থী" },
+    { id: "exams", value: "২,০০০+", label: "পরীক্ষা নেওয়া হয়েছে" },
   ],
   teachers: [
     { id: "t-1", name: "শিক্ষকের নাম", subject: "পদার্থবিজ্ঞান", institution: "প্রতিষ্ঠানের নাম" },

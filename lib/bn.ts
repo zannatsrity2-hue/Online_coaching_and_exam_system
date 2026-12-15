@@ -9,6 +9,11 @@ export function toBnDigits(input: number | string): string {
   return String(input).replace(/\d/g, (d) => BN_DIGITS[Number(d)]);
 }
 
+/** "১,০০০+" → "1,000+" (only Bangla digits change). */
+export function fromBnDigits(input: string): string {
+  return input.replace(/[০-৯]/g, (d) => String(BN_DIGITS.indexOf(d)));
+}
+
 /** Zero-pad then convert: (7, 2) → "০৭". */
 export function bnPad(n: number, width = 2): string {
   return toBnDigits(String(Math.max(0, Math.trunc(n))).padStart(width, "0"));

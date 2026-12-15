@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { ArrowRight, BookOpenText, Check, ClipboardCheck, Play, Quote, Wrench, X } from "lucide-react"
-import { GearDecor, MasteryBadge, Ruler } from "@/components/brand"
+import { CountUp, CountUpGroup, CountUpNeedle, GearDecor, MasteryBadge, Ruler } from "@/components/brand"
 import { Button } from "@/components/ui/button"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { SectionHeading } from "./section-heading"
@@ -8,24 +8,31 @@ import { initials } from "@/lib/utils"
 import type { FaqItem, HomeStat, Teacher, Testimonial } from "@/types/site"
 
 /* ------------------------------------------------------------------ */
-/* Stats row: three large numbers over a ruler line (hidden if empty). */
+/* Stats row: three large numbers over a ruler line (hidden if empty).  */
+/* Numbers count up and an orange needle crosses the ruler on first view. */
 /* ------------------------------------------------------------------ */
 export function StatsRow({ stats }: { stats: HomeStat[] }) {
   if (!stats.length) return null
   return (
     <section aria-label="সংখ্যায় আমরা" className="container-site pt-14 md:pt-20">
-      <dl className="grid grid-cols-1 gap-8 sm:grid-cols-3">
-        {stats.map((s) => (
-          <div key={s.id} className="flex flex-col-reverse gap-3">
-            <dt className="font-heading text-[17px] text-ink-2">{s.label}</dt>
-            <dd className="num text-[clamp(40px,6vw,64px)] leading-none font-extrabold text-ink">{s.value}</dd>
-          </div>
-        ))}
-      </dl>
-      <div
-        aria-hidden="true"
-        className="mt-6 h-3 border-t-2 border-ink bg-[repeating-linear-gradient(to_right,var(--color-ink)_0_1px,transparent_1px_24px)]"
-      />
+      <CountUpGroup>
+        <dl className="grid grid-cols-1 gap-8 sm:grid-cols-3">
+          {stats.map((s) => (
+            <div key={s.id} className="flex flex-col-reverse gap-3">
+              <dt className="font-heading text-[17px] text-ink-2">{s.label}</dt>
+              <dd className="num text-[clamp(40px,6vw,64px)] leading-none font-extrabold text-ink">
+                <CountUp value={s.value} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <div
+          aria-hidden="true"
+          className="relative mt-6 h-3 border-t-2 border-ink bg-[repeating-linear-gradient(to_right,var(--color-ink)_0_1px,transparent_1px_24px)]"
+        >
+          <CountUpNeedle />
+        </div>
+      </CountUpGroup>
     </section>
   )
 }
