@@ -30,11 +30,13 @@ import type { Level } from "@/types/syllabus"
 export function LogoDemo() {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <div className="card-brand flex items-center justify-center gap-6 p-8">
+      <div className="card-brand flex flex-wrap items-center justify-center gap-6 p-8">
+        <Logo href={null} size="lg" />
         <Logo href={null} />
         <Logo href={null} size="sm" />
       </div>
-      <div className="flex items-center justify-center gap-6 rounded-card bg-ink p-8">
+      <div className="flex flex-wrap items-center justify-center gap-6 rounded-card bg-ink p-8">
+        <Logo href={null} tone="light" size="lg" />
         <Logo href={null} tone="light" />
         <Logo href={null} tone="light" size="sm" />
       </div>

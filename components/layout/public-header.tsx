@@ -35,7 +35,7 @@ export function PublicHeader() {
   return (
     <header className="relative z-20 bg-al-0">
       <nav aria-label="প্রধান" className="container-site flex items-center gap-6 py-5">
-        <Logo />
+        <Logo size="md-lg" />
         <ul className="ml-auto hidden items-center gap-6 font-heading text-[16px] text-ink-2 lg:flex">
           {publicNav.map((l) => (
             <li key={l.href}>
