@@ -37,7 +37,7 @@ localStorage.removeItem("countdown.mockdb.v2")
 |---|---|---|
 | `NEXT_PUBLIC_USE_MOCK` | `true` | `true`: data comes from `lib/mock`. `false`: calls the Django API. Anything other than `false` means mock. |
 | `NEXT_PUBLIC_API_URL` | — | Django REST base URL, e.g. `https://api.example.com/api`. Used only when mock is off. |
-| `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` | Public URL, used for Open Graph links, `sitemap.xml` and `robots.txt`. |
+| `NEXT_PUBLIC_SITE_URL` | Vercel production domain, else `http://localhost:3000` | Public URL, used for Open Graph links, `sitemap.xml` and `robots.txt`. On Vercel it defaults to the project's production domain; set it only for a custom domain. |
 
 These are `NEXT_PUBLIC_` variables, so they are built into the JavaScript: **rebuild after changing them** (on Vercel, redeploy).
 

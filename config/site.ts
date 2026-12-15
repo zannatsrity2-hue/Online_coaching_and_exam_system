@@ -3,6 +3,19 @@
  * Everything marked "placeholder" must be replaced with real details before launch.
  */
 
+/**
+ * Public address of the site, for sitemap.xml, robots.txt and Open Graph links.
+ * 1. NEXT_PUBLIC_SITE_URL when set (e.g. a custom domain).
+ * 2. On Vercel, the project's production domain (VERCEL_PROJECT_PRODUCTION_URL, set by Vercel itself).
+ * 3. Local development.
+ */
+function siteUrl(): string {
+  const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim()
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim()
+  const url = explicit || (vercel ? `https://${vercel}` : "http://localhost:3000")
+  return url.replace(/\/+$/, "")
+}
+
 export type HeroExam = {
   id: "ssc" | "hsc" | "admission"
   /** Label on the segmented control and in the headline. */
@@ -18,7 +31,7 @@ export const siteConfig = {
   /** Used in page titles and meta descriptions. */
   description:
     "SSC ও HSC শিক্ষার্থীদের জন্য অধ্যায়ভিত্তিক পরীক্ষা, নির্ভুলতার হিসাব, ভুলের খাতা আর লিডারবোর্ড।",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  url: siteUrl(),
   locale: "bn_BD",
 
   contact: {
