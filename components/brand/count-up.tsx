@@ -4,7 +4,7 @@ import * as React from "react"
 import { bnNumber, fromBnDigits } from "@/lib/bn"
 import { cn } from "@/lib/utils"
 
-const DURATION_MS = 1400
+const DURATION_MS = 800
 const easeOutCubic = (t: number) => 1 - (1 - t) ** 3
 const IN_VIEW = { threshold: 0.4 }
 
@@ -49,7 +49,7 @@ export function CountUpGroup({ className, children }: { className?: string; chil
 }
 
 /**
- * A stat like "১,০০০+" that counts up from ০ in Bangla digits (ease-out, 1.4 s) the first time it
+ * A stat like "১,০০০+" that counts up from ০ in Bangla digits (ease-out, 0.8 s) the first time it
  * comes into view, once per page load. Inside a `CountUpGroup` it starts with the group; on its own
  * it watches itself. The final value is server-rendered and kept in an sr-only span; the animated
  * digits are aria-hidden and sit over an invisible copy of the final value, so the width never jumps.
@@ -119,7 +119,7 @@ export function CountUp({ value, className }: { value: string; className?: strin
 
 /**
  * Orange needle that slides along a ruler line from left to right while its `CountUpGroup` counts
- * up (same 1.4 s ease-out). Place it inside a `relative` ruler element within the group.
+ * up (same 0.8 s ease-out). Place it inside a `relative` ruler element within the group.
  * Server HTML and reduced motion show it at the right end.
  */
 export function CountUpNeedle() {
